@@ -15,7 +15,9 @@ function getCookie(name) {
 
 export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers);
-  if (!headers.has("Content-Type")) {
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (!headers.has("Content-Type") && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -46,4 +48,20 @@ export async function apiRequest(path, options = {}) {
   }
 
   return payload;
+}
+
+export async function apiDownload(path) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const message = Array.isArray(payload?.message)
+      ? payload.message.join(" ")
+      : payload?.message;
+    throw new Error(message ?? "No se pudo descargar el archivo.");
+  }
+
+  return response.blob();
 }
