@@ -1,0 +1,66 @@
+.documents-page > .alert-info {
+  margin: 0;
+}
+
+.documents-page .card {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.documents-page .card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.documents-page .card__header h2,
+.documents-page .card__header p {
+  margin: 0;
+}
+
+.documents-page .card__header p:not(.eyebrow) {
+  margin-top: 0.4rem;
+}
+
+.documents-page .form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.documents-page .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.documents-page .form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.documents-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.documents-page__count {
+  align-self: flex-start;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #1f2937;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .documents-page .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .documents-page .card__header {
+    flex-direction: column;
+  }
+}

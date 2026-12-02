@@ -1,29 +1,62 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { ROLE_LABELS } from "../constants/roles";
 import { MODULES } from "../constants/navigation";
+import { hasPermission } from "../utils/permissions";
 import Button from "../components/ui/Button";
 
 export default function MainLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const visibleLinks = MODULES.filter((module) => module.roles.includes(user.role));
+  const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const visibleLinks = MODULES.filter(
+    (module) =>
+      hasPermission(user, module.permission) &&
+      (!module.role || module.role === user.role),
+  );
 
   function handleLogout() {
     signOut();
     navigate("/", { replace: true });
   }
 
+  useEffect(() => {
+    if (!isNavigationOpen) return undefined;
+
+    function closeOnEscape(event) {
+      if (event.key === "Escape") setIsNavigationOpen(false);
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isNavigationOpen]);
+
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      {isNavigationOpen ? (
+        <button
+          aria-label="Cerrar menú de navegación"
+          className="sidebar-backdrop"
+          onClick={() => setIsNavigationOpen(false)}
+          type="button"
+        />
+      ) : null}
+      <aside
+        className={`sidebar${isNavigationOpen ? " sidebar--open" : ""}`}
+        id="primary-navigation"
+      >
         <div className="sidebar-brand">
           <strong>AgendaVital</strong>
           <span>{ROLE_LABELS[user.role]}</span>
         </div>
-        <nav>
+        <nav aria-label="Navegación principal">
           {visibleLinks.map((module) => (
-            <NavLink key={module.key} to={module.to}>
+            <NavLink
+              key={module.key}
+              onClick={() => setIsNavigationOpen(false)}
+              to={module.to}
+            >
               {module.label}
             </NavLink>
           ))}
@@ -31,11 +64,25 @@ export default function MainLayout() {
       </aside>
       <div className="content-shell">
         <header className="topbar">
-          <div>
+          <button
+            aria-controls="primary-navigation"
+            aria-expanded={isNavigationOpen}
+            aria-label={isNavigationOpen ? "Cerrar menú" : "Abrir menú"}
+            className="menu-toggle"
+            onClick={() => setIsNavigationOpen((isOpen) => !isOpen)}
+            type="button"
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+          <div className="topbar-identity">
             <strong>{user.name}</strong>
             <span>{user.email}</span>
           </div>
-          <Button variant="secondary" onClick={handleLogout}>Cerrar sesion</Button>
+          <Button variant="secondary" onClick={handleLogout}>
+            Cerrar sesión
+          </Button>
         </header>
         <main className="page-content">
           <Outlet />

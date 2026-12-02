@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
       setMessage(response.message);
     } catch (requestError) {
       setError(
-        request.message ||
+        requestError.message ||
         "No se pudo procesar la solicitud. Inténtalo de nuevo.",
       );
     } finally {
@@ -39,29 +39,41 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="auth-card">
-      <h2>Recuperar contrasena</h2>
-      <p> Si el correo pertenece a una cuenta activa, enviaremos un enlace válido
-        por 15 minutos.</p>
+      <h2>Recuperar contraseña</h2>
+      <p>
+        Si el correo pertenece a una cuenta activa, enviaremos un enlace válido
+        durante 15 minutos.
+      </p>
 
       <form className="form" onSubmit={handleSubmit}>
-        <Field label="Correo electronico">
+        <Field label="Correo electrónico">
           <input
             type="email"
             autoComplete="email"
-            required 
-            value={email} 
-            onChange={(event) => setEmail(event.target.value)} 
-            />
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
         </Field>
 
-        {error ? <div className="alert alert-error">{error}</div> : null}
-        {message ? <div className="alert alert-success">{message}</div> : null}
+        {error ? (
+          <div className="alert alert-error" role="alert">
+            {error}
+          </div>
+        ) : null}
+        {message ? (
+          <div className="alert alert-success" role="status">
+            {message}
+          </div>
+        ) : null}
 
-        <Button type="submit">
-          {isSubmitting ? "Enviando..." : "Enviar instrucciones"}
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Enviando…" : "Enviar instrucciones"}
         </Button>
-        
-        <Link className="link" to={ROUTES.login}>Volver al inicio de sesion</Link>
+
+        <Link className="link" to={ROUTES.login}>
+          Volver al inicio de sesión
+        </Link>
       </form>
     </div>
   );

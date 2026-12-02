@@ -1,12 +1,19 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+  ACCESS_COOKIE_NAME,
+  hasValidCsrfToken,
+  readCookie,
+} from './session-cookies';
+import { PrismaService } from '../database/prisma/prisma.service';
 
 type JwtPayload = {
   sub: number;
@@ -28,17 +35,16 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
 
-    const authorization = request.headers.authorization;
-    const match = authorization?.match(/^Bearer\s+(\S+)$/i);
-
-    if (!match) {
+    const token = readCookie(request, ACCESS_COOKIE_NAME);
+    if (!token) {
       throw new UnauthorizedException('Se requiere un token de acceso.');
     }
 
-    const token = match[1];
     const parts = token.split('.');
 
     if (
@@ -112,6 +118,21 @@ export class JwtAuthGuard implements CanActivate {
 
     if (payload.exp <= now) {
       throw new UnauthorizedException('El token ha expirado.');
+    }
+
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(request.method.toUpperCase()) &&
+      !hasValidCsrfToken(request, token)
+    ) {
+      throw new ForbiddenException('La verificacion CSRF no es valida.');
+    }
+
+    const account = await this.prisma.usuario.findUnique({
+      where: { UsuarioId: payload.sub },
+      select: { Activo: true },
+    });
+    if (!account?.Activo) {
+      throw new UnauthorizedException('La cuenta ya no está activa.');
     }
 
     request.user = payload as JwtPayload;

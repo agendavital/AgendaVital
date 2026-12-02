@@ -32,7 +32,12 @@ export default function LoginPage() {
         navigate(redirectTo, { replace: true });
       } catch (loginError) {
         setStatus("error");
-        setError(loginError.message);
+        setError(
+          typeof loginError === "string"
+            ? loginError
+            : loginError?.message ??
+                "No se pudo iniciar sesión con Google. Inténtalo nuevamente.",
+        );
       }
     }
 

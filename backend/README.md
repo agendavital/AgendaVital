@@ -1,98 +1,59 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Backend de AgendaVital
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST construida con NestJS y TypeScript. Usa Prisma para acceder a SQL Server. La API aplica el prefijo `/api`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Requisitos
 
-## Description
+- Node.js compatible con la versión usada por el proyecto.
+- SQL Server accesible en la dirección configurada en `DB_SERVER` y `DB_PORT`.
+- Variables de entorno configuradas en `backend/.env`.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Para crear `backend/.env`, copia `backend/.env.example` y reemplaza los marcadores por los valores locales. No compartas ni subas el archivo `.env`.
 
-## Project setup
+La base de datos de desarrollo puede levantarse desde la raíz del repositorio con Docker Compose. Sigue el inicio rápido del README principal. Para iniciar solamente la base de datos y su inicialización, ejecuta `docker compose --env-file .env.docker up -d database database-init`.
 
-```bash
-$ npm install
-```
+Para una base local ya creada, prepara los tipos y estados de documentos con `npm run seed:documents` desde `backend/`. El comando requiere las variables `DB_*` de `.env` y es idempotente. En desarrollo local, los archivos se almacenan fuera de `src/` en `backend/storage/documents`; en Docker, el servicio `backend` usa el volumen persistente `document_storage` en `/app/storage/documents`. La API solo admite PDF, PNG y JPG de hasta 10 MB, y aplica autorización por proceso al descargar.
 
-## Compile and run the project
+## Variables de entorno
 
-```bash
-# development
-$ npm run start
+`backend/.env.example` muestra nombres y marcadores ficticios. La aplicación actualmente consume:
 
-# watch mode
-$ npm run start:dev
+- `DB_SERVER`, `DB_PORT`, `DB_DATABASE`, `DB_USER`, `DB_PASSWORD`: conexión a SQL Server.
+- `JWT_SECRET`: secreto privado para firmar y verificar sesiones JWT.
+- `PORT`: puerto de la API; si no está definido, NestJS usa `3000`.
+- `FRONTEND_URL`: orígenes permitidos por CORS y base del enlace de recuperación.
+- `GOOGLE_CLIENT_ID`: Client ID OAuth esperado al verificar el login de Google.
+- `RECAPTCHA_PROJECT_ID`, `RECAPTCHA_SITE_KEY`, `RECAPTCHA_API_KEY`, `RECAPTCHA_ALLOWED_HOSTNAMES`: verificación de reCAPTCHA Enterprise.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE`: configuración estándar del proveedor de correo para recuperación y recordatorios.
+- `ENABLE_APPOINTMENT_EMAIL_REMINDERS`: define `true` para activar recordatorios de citas por correo. El trabajador revisa la cola cada minuto, registra intentos y termina tras tres fallos.
 
-# production mode
-$ npm run start:prod
-```
+El sistema conserva compatibilidad temporal con el prefijo anterior `SMIP_`; si se configuran ambos, se prefieren las variables estándar `SMTP_*`. Docker Compose pasa ambas formas al backend. Para que funcione el inicio de sesión con contraseña, configura valores reales de reCAPTCHA tanto en frontend como en backend; para recuperar contraseñas y enviar recordatorios, configura un proveedor SMTP. Los recordatorios se mantienen desactivados hasta que `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`.
 
-## Run tests
+## Instalar y ejecutar en desarrollo
+
+Desde esta carpeta:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm install
+npm run start:dev
 ```
 
-## Deployment
+La API queda disponible en `http://localhost:3000/api`, salvo que configures otro `PORT`. Si ejecutas el backend local y Docker intenta publicar el mismo puerto, detén uno de los dos procesos o configura un puerto distinto.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Comandos disponibles
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run build
+npm run lint
+npm run test
+npm run test:e2e
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+`npm run lint` ejecuta ESLint con `--fix` y puede modificar archivos. Las pruebas y compilaciones deben ejecutarse para validar cambios; esta guía no afirma que se hayan ejecutado recientemente.
 
-## Resources
+## Estructura relevante
 
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- `src/auth/`: endpoints y lógica de autenticación, roles y recuperación.
+- `src/database/prisma/`: módulo y servicio Prisma.
+- `prisma/schema.prisma`: modelos de SQL Server usados por Prisma.
+- `docker/`: inicialización y seed usados por Docker Compose.
