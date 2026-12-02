@@ -6,238 +6,200 @@ import "../styles/landing.css";
 const benefits = [
   {
     icon: "📅",
-    title: "Gestion de citas medicas",
+    title: "Solicitudes y citas ocupacionales",
     description:
-      "Agenda, modifica y cancela citas desde cualquier dispositivo. Recordatorios automaticos para reducir el ausentismo."
+      "Relaciona solicitudes de exámenes con horarios disponibles, citas y su estado de asistencia."
   },
   {
     icon: "🩺",
-    title: "Historial medico centralizado",
+    title: "Seguimiento del proceso",
     description:
-      "Accede al historial completo de cada colaborador: examenes, diagnosticos y evolucion clinica en un solo lugar."
+      "Consulta el avance desde el perfil del cargo y las solicitudes hasta la cita y la evaluación ocupacional."
   },
   {
     icon: "🔐",
-    title: "Seguridad y roles de acceso",
+    title: "Acceso según el rol",
     description:
-      "Control de acceso por roles: medicos, administradores y empleados ven solo lo que les corresponde."
+      "Los permisos y el alcance de la información se aplican según el perfil y la organización del usuario."
+  },
+  {
+    icon: "📄",
+    title: "Documentos por proceso",
+    description:
+      "Carga documentos permitidos, revisa su estado y consulta los archivos autorizados para cada proceso."
+  },
+  {
+    icon: "🩻",
+    title: "Evaluación ocupacional",
+    description:
+      "El profesional registra el resultado asociado a una cita con asistencia confirmada."
   },
   {
     icon: "📊",
-    title: "Reportes administrativos",
+    title: "Reportes operativos",
     description:
-      "Genera informes de ausentismo, cumplimiento de examenes periodicos y estadisticas de salud en segundos."
-  },
-  {
-    icon: "🔔",
-    title: "Notificaciones inteligentes",
-    description:
-      "Alertas automaticas por correo cuando una cita se acerca, se modifica o cuando vencen examenes obligatorios."
-  },
-  {
-    icon: "🌐",
-    title: "Acceso 24/7 desde cualquier lugar",
-    description:
-      "Plataforma web responsive: funciona en computador, tablet y celular sin instalar nada."
+      "Consulta información de gestión del proceso y genera una versión imprimible del reporte."
   }
 ];
 
-const testimonials = [
+const participants = [
   {
-    initials: "CR",
-    name: "Carolina Rios",
-    role: "Coordinadora SST - Manufacturas del Valle",
-    gradient: "linear-gradient(135deg, #0D6E4E, #1A9B6C)",
-    text:
-      "Antes llevabamos todo en Excel y se nos perdian los examenes vencidos. Con Agenda Vital tenemos alertas automaticas y los reportes se generan en un clic."
+    icon: "🏢",
+    title: "Empresa y recursos humanos",
+    description: "Registra el perfil del cargo, gestiona solicitudes de examen y consulta el avance administrativo y las citas.",
   },
   {
-    initials: "AM",
-    name: "Andres Martinez",
-    role: "Gerente RRHH - Logistica Andina S.A.S",
-    gradient: "linear-gradient(135deg, #1a3a5c, #3B82F6)",
-    text:
-      "La gestion de roles fue clave para nosotros. Los medicos acceden solo a lo clinico y el area de RR.HH. a los reportes. Todo muy ordenado y seguro."
+    icon: "🏥",
+    title: "Equipo de clínica",
+    description: "Consulta las citas de su clínica y confirma la asistencia una vez iniciada la atención.",
   },
   {
-    initials: "LP",
-    name: "Lucia Palomino",
-    role: "Medica Ocupacional - Clinica Central Norte",
-    gradient: "linear-gradient(135deg, #7C3AED, #A78BFA)",
-    text:
-      "Implementamos Agenda Vital en dos semanas. El equipo de soporte estuvo disponible en todo momento y la capacitacion fue muy sencilla."
-  }
+    icon: "🩺",
+    title: "Profesional de salud",
+    description: "Revisa la información del proceso y registra la evaluación ocupacional asociada a una cita atendida.",
+  },
+  {
+    icon: "👤",
+    title: "Candidato",
+    description: "Consulta el estado de sus procesos, las solicitudes de examen y las citas programadas.",
+  },
 ];
 
 const faqs = [
   {
-    question: "¿Cuánto cuesta Agenda Vital?",
+    question: "¿Qué permite hacer AgendaVital?",
     answer:
-      "Ofrecemos planes adaptados al tamano de tu empresa. Contactanos para recibir una cotizacion personalizada sin costo. La demo inicial es completamente gratuita."
+      "Permite recorrer la gestión de procesos ocupacionales: registrar información del cargo, solicitar exámenes, programar citas, confirmar asistencia y consultar el estado de la evaluación."
   },
   {
-    question: "¿Cómo se protege el historial medico de los empleados?",
+    question: "¿AgendaVital emite diagnósticos?",
     answer:
-      "Toda la informacion se almacena cifrada y solo es accesible por usuarios autorizados segun su rol. El diseno contempla buenas practicas de proteccion de datos personales y confidencialidad medica."
+      "No. Es una herramienta de gestión. El profesional de salud registra la evaluación ocupacional; el portal empresarial muestra estados y datos de agenda, no diagnósticos ni historia médica."
   },
   {
-    question: "¿Necesito instalar algo en mis equipos?",
+    question: "¿Se integra con los sistemas de otras clínicas?",
     answer:
-      "No. Agenda Vital es una plataforma 100% web. Solo necesitas un navegador moderno y conexion a internet. Tambien funciona desde dispositivos moviles."
+      "Esta versión coordina solicitudes y agenda dentro de AgendaVital; no se presenta como una integración con plataformas externas. Conectar sistemas de terceros requeriría desarrollo y validación adicionales."
   },
   {
-    question: "¿Puedo migrar la informacion de mis sistemas actuales?",
+    question: "¿Puedo ingresar datos reales de salud?",
     answer:
-      "Si. La arquitectura propuesta permite preparar procesos de migracion desde Excel u otros sistemas manteniendo validacion y trazabilidad."
+      "No. Este entorno es de demostración: usa exclusivamente datos ficticios y no ingreses información real de salud, identificación ni contacto."
   },
   {
-    question: "¿Cuánto tiempo toma la implementacion?",
+    question: "¿Cómo ingreso a AgendaVital?",
     answer:
-      "El tiempo promedio de implementacion inicial es de 1 a 2 semanas, dependiendo del tamano de la empresa, datos historicos y configuracion requerida."
+      "Selecciona “Ingresar al sistema”. El acceso requiere una cuenta habilitada por la administración."
   }
 ];
-
-const initialForm = {
-  nombre: "",
-  empresa: "",
-  correo: "",
-  telefono: "",
-  mensaje: ""
-};
 
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeFaq, setActiveFaq] = useState(null);
-  const [form, setForm] = useState(initialForm);
-  const [errors, setErrors] = useState({});
-  const [sent, setSent] = useState(false);
 
   function closeMenu() {
     setMenuOpen(false);
   }
 
-  function updateField(event) {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
-    setErrors((current) => ({ ...current, [name]: "" }));
-  }
-
-  function validateForm() {
-    const nextErrors = {};
-    if (form.nombre.trim().length < 3) nextErrors.nombre = "Por favor ingresa tu nombre.";
-    if (form.empresa.trim().length < 2) nextErrors.empresa = "Por favor ingresa el nombre de tu empresa.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo)) {
-      nextErrors.correo = "Ingresa un correo electronico valido.";
-    }
-    if (form.mensaje.trim().length < 10) {
-      nextErrors.mensaje = "Por favor describe brevemente tu necesidad.";
-    }
-    return nextErrors;
-  }
-
-  function handleSubmit(event) {
-    event.preventDefault();
-    const nextErrors = validateForm();
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) {
-      setSent(true);
-      setForm(initialForm);
-    }
-  }
-
   return (
     <div className="landing-page">
-      <nav className="landing-nav">
-        <a href="#hero" className="landing-logo" onClick={closeMenu}>
+      <a className="landing-skip-link" href="#contenido">Saltar al contenido</a>
+      <nav className="landing-nav" aria-label="Navegación principal">
+        <a href="#hero" className="landing-logo" onClick={closeMenu} aria-label="AgendaVital, inicio">
           Agenda<span>Vital</span>
         </a>
         <div className="landing-nav-links">
           <a href="#beneficios">Beneficios</a>
-          <a href="#prueba-social">Empresas</a>
-          <a href="#faq">FAQ</a>
-          <a href="#contacto" className="landing-nav-cta">Solicitar demo</a>
-          <Link to={ROUTES.login} className="landing-login-link">Ingresar</Link>
+          <a href="#flujo-proceso">Flujo del proceso</a>
+          <a href="#participantes">Perfiles</a>
+          <a href="#faq">Preguntas frecuentes</a>
+          <Link to={ROUTES.login} className="landing-login-link landing-nav-cta">Ingresar</Link>
         </div>
         <button
           className={`landing-hamburger ${menuOpen ? "open" : ""}`}
-          aria-label="Abrir menu"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={menuOpen}
+          aria-controls="landing-mobile-menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
           <span />
           <span />
           <span />
         </button>
-        <div className={`landing-mobile-menu ${menuOpen ? "open" : ""}`}>
+        <div id="landing-mobile-menu" className={`landing-mobile-menu ${menuOpen ? "open" : ""}`}>
           <a href="#beneficios" onClick={closeMenu}>Beneficios</a>
-          <a href="#prueba-social" onClick={closeMenu}>Empresas</a>
-          <a href="#faq" onClick={closeMenu}>FAQ</a>
-          <a href="#contacto" className="landing-nav-cta" onClick={closeMenu}>Solicitar demo</a>
-          <Link to={ROUTES.login} className="landing-login-link" onClick={closeMenu}>Ingresar</Link>
+          <a href="#flujo-proceso" onClick={closeMenu}>Flujo del proceso</a>
+          <a href="#participantes" onClick={closeMenu}>Perfiles</a>
+          <a href="#faq" onClick={closeMenu}>Preguntas frecuentes</a>
+          <Link to={ROUTES.login} className="landing-login-link landing-nav-cta" onClick={closeMenu}>Ingresar</Link>
         </div>
       </nav>
 
-      <section id="hero" className="landing-hero">
+      <main id="contenido" tabIndex="-1">
+      <section id="hero" className="landing-hero" aria-labelledby="landing-title">
         <div className="hero-texto">
-          <span className="hero-eyebrow">Salud ocupacional digital</span>
-          <h1 className="hero-titulo">
-            Gestiona la salud de tu equipo de forma <em>inteligente</em>
+          <span className="hero-eyebrow">Gestión de salud ocupacional</span>
+          <h1 id="landing-title" className="hero-titulo">
+            Coordina procesos de salud ocupacional <em>paso a paso</em>
           </h1>
           <p className="hero-subtitulo">
-            Agenda Vital centraliza las citas medicas ocupacionales, el historial clinico
-            y los reportes administrativos de tu empresa en una sola plataforma segura.
+            Desde el perfil del cargo y la solicitud de exámenes hasta la cita y el seguimiento de la evaluación.
           </p>
           <div className="hero-btns">
-            <a href="#contacto" className="btn-primario">Solicitar una demo gratuita</a>
-            <a href="#beneficios" className="btn-secundario">Ver beneficios</a>
+            <a href="#flujo-proceso" className="btn-primario">Ver el flujo del proceso</a>
+            <a href="#beneficios" className="btn-secundario">Explorar funciones</a>
           </div>
         </div>
 
-        <div className="hero-visual">
-          <div className="hero-card">
-            <div className="hc-header">
-              <div className="hc-avatar">M</div>
-              <div>
-                <div className="hc-name">Maria Rodriguez</div>
-                <div className="hc-role">Medico Ocupacional</div>
-              </div>
+        <figure className="hero-visual" aria-labelledby="hero-flow-caption">
+          <div className="hero-flow-heading">
+            <div className="hero-flow-brand">
+              <span className="hero-flow-kicker">AgendaVital</span>
+              <span className="hero-flow-title">Seguimiento del proceso</span>
             </div>
-            <div className="cita-item">
-              <span className="cita-label">Juan Perez - Examen periodico</span>
-              <span className="cita-badge badge-verde">Confirmada</span>
-            </div>
-            <div className="cita-item">
-              <span className="cita-label">Ana Gomez - Audiometria</span>
-              <span className="cita-badge badge-azul">Pendiente</span>
-            </div>
-            <div className="cita-item">
-              <span className="cita-label">Luis Torres - Visio examen</span>
-              <span className="cita-badge badge-gris">Programada</span>
-            </div>
-            <div className="hc-stats">
-              <div className="hc-stat">
-                <div className="hc-stat-num">12</div>
-                <div className="hc-stat-label">Citas hoy</div>
-              </div>
-              <div className="hc-stat">
-                <div className="hc-stat-num">98%</div>
-                <div className="hc-stat-label">Asistencia</div>
-              </div>
-            </div>
+            <span className="hero-flow-label">Demostración</span>
           </div>
-        </div>
+          <div className="hero-process-summary">
+            <span className="hero-process-dot" aria-hidden="true" />
+            <span>Proceso ocupacional</span>
+            <span className="hero-process-summary-note">4 etapas</span>
+          </div>
+          <ol className="hero-flow-stages" aria-label="Etapas y estados de ejemplo">
+            <li className="hero-flow-stage">
+              <span className="hero-flow-index" aria-hidden="true">01</span>
+              <span className="hero-flow-name">Perfil del cargo</span>
+              <span className="hero-flow-status is-complete">Registrado</span>
+            </li>
+            <li className="hero-flow-stage">
+              <span className="hero-flow-index" aria-hidden="true">02</span>
+              <span className="hero-flow-name">Solicitud de examen</span>
+              <span className="hero-flow-status">2 solicitudes</span>
+            </li>
+            <li className="hero-flow-stage">
+              <span className="hero-flow-index" aria-hidden="true">03</span>
+              <span className="hero-flow-name">Cita ocupacional</span>
+              <span className="hero-flow-status is-complete">Programada</span>
+            </li>
+            <li className="hero-flow-stage">
+              <span className="hero-flow-index" aria-hidden="true">04</span>
+              <span className="hero-flow-name">Evaluación</span>
+              <span className="hero-flow-status is-pending">Pendiente</span>
+            </li>
+          </ol>
+          <figcaption id="hero-flow-caption">Vista de ejemplo · datos ficticios</figcaption>
+        </figure>
       </section>
 
-      <section id="beneficios" className="landing-section beneficios-section">
-        <span className="etiqueta-seccion">¿Por qué Agenda Vital?</span>
-        <h2 className="titulo-seccion">Todo lo que necesita tu empresa</h2>
+      <section id="beneficios" className="landing-section beneficios-section" aria-labelledby="features-title">
+        <span className="etiqueta-seccion">¿Por qué AgendaVital?</span>
+        <h2 id="features-title" className="titulo-seccion">Coordina cada etapa del proceso ocupacional</h2>
         <p className="subtitulo-seccion">
-          Disenado para equipos de salud ocupacional que quieren dejar atras las hojas de calculo
-          y los procesos manuales.
+          Organiza la información del cargo, las solicitudes de examen, la agenda y el seguimiento de la evaluación en un mismo proceso.
         </p>
         <div className="beneficios-grid">
           {benefits.map((benefit) => (
             <article className="beneficio-card" key={benefit.title}>
-              <div className="beneficio-icono">{benefit.icon}</div>
+              <div className="beneficio-icono" aria-hidden="true">{benefit.icon}</div>
               <h3 className="beneficio-titulo">{benefit.title}</h3>
               <p className="beneficio-desc">{benefit.description}</p>
             </article>
@@ -245,117 +207,80 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="prueba-social" className="landing-section social-section">
-        <span className="etiqueta-seccion">Empresas que confian en nosotros</span>
-        <h2 className="titulo-seccion">Resultados que hablan por si solos</h2>
+      <section id="flujo-proceso" className="landing-section flujo-section" aria-labelledby="flow-title">
+        <span className="etiqueta-seccion">Así funciona AgendaVital</span>
+        <h2 id="flow-title" className="titulo-seccion">Del cargo a la evaluación ocupacional</h2>
         <p className="subtitulo-seccion">
-          Mas de 50 empresas en Colombia han transformado su gestion de salud ocupacional con Agenda Vital.
+          El portal empresarial permite consultar estados y datos de agenda; los resultados clínicos e historia médica no se muestran allí.
         </p>
-        <div className="stats-row">
-          <Stat value="500+" label="Citas gestionadas por mes" />
-          <Stat value="98%" label="Satisfaccion de usuarios" />
-          <Stat value="50+" label="Empresas activas" />
-          <Stat value="40%" label="Reduccion de ausentismo" />
-        </div>
-        <div className="testimonios-grid">
-          {testimonials.map((testimonial) => (
-            <article className="testimonio-card" key={testimonial.name}>
-              <p className="testimonio-texto">"{testimonial.text}"</p>
-              <div className="testimonio-autor">
-                <div className="autor-avatar" style={{ background: testimonial.gradient }}>{testimonial.initials}</div>
-                <div>
-                  <div className="autor-nombre">{testimonial.name}</div>
-                  <div className="autor-cargo">{testimonial.role}</div>
-                </div>
-              </div>
+        <ol className="stats-row" aria-label="Etapas del proceso ocupacional">
+          <Stat value="01" label="Perfil del cargo" description="La empresa registra la información ocupacional del puesto." />
+          <Stat value="02" label="Solicitud de examen" description="Se solicitan los exámenes requeridos para el proceso." />
+          <Stat value="03" label="Cita y asistencia" description="Se asigna clínica y horario; luego se confirma la asistencia." />
+          <Stat value="04" label="Evaluación ocupacional" description="El profesional registra la evaluación de la cita atendida." />
+        </ol>
+      </section>
+
+      <section id="participantes" className="landing-section participants-section" aria-labelledby="participants-title">
+        <span className="etiqueta-seccion">Perfiles de AgendaVital</span>
+        <h2 id="participants-title" className="titulo-seccion">Cada participante sabe qué hacer</h2>
+        <p className="subtitulo-seccion">
+          La plataforma asigna tareas y acceso a la información según el perfil. La empresa consulta estados y agenda, mientras la información clínica queda en el ámbito profesional.
+        </p>
+        <div className="participants-grid">
+          {participants.map((participant) => (
+            <article className="participant-card" key={participant.title}>
+              <span className="participant-icon" aria-hidden="true">{participant.icon}</span>
+              <h3>{participant.title}</h3>
+              <p>{participant.description}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section id="contacto" className="landing-section contacto-section">
-        <div className="contacto-inner">
+      <section id="plataforma" className="landing-section platform-section" aria-labelledby="explore-title">
+        <div className="platform-explore-inner">
           <div>
-            <span className="etiqueta-seccion">Solicita tu demo</span>
-            <h2 className="titulo-seccion">Hablemos sobre tu empresa</h2>
+            <span className="etiqueta-seccion">Conoce la plataforma</span>
+            <h2 id="explore-title" className="titulo-seccion">Gestiona la salud de tu equipo de forma inteligente</h2>
             <p className="subtitulo-seccion">
-              Completa el formulario y un especialista de Agenda Vital te contactara en menos de 24 horas.
+              Ingresa a AgendaVital para recorrer sus módulos de acuerdo con la cuenta habilitada y el rol asignado.
             </p>
             <ul className="contacto-puntos">
-              <ContactPoint icon="✅" title="Demo personalizada" text="Adaptada al tamano y sector de tu empresa" />
-              <ContactPoint icon="🤝" title="Sin compromiso" text="La demo es completamente gratuita" />
-              <ContactPoint icon="🕛" title="Respuesta en 24 horas" text="agendavital0@gmail.com - +57 300 000 0000" />
+              <ContactPoint icon="✓" title="Proceso ocupacional" text="Consulta el avance administrativo de cada etapa." />
+              <ContactPoint icon="✓" title="Agenda coordinada" text="Relaciona solicitudes de examen con citas y asistencia." />
+              <ContactPoint icon="✓" title="Acceso según el rol" text="Cada perfil accede a las funciones y datos que le corresponden." />
             </ul>
           </div>
 
-          <div>
-            {sent ? (
-              <div className="form-exito visible">
-                <div className="exito-icono">✅</div>
-                <h3 className="exito-titulo">Mensaje enviado con exito</h3>
-                <p className="exito-texto">
-                  Gracias por tu interes. Un especialista de Agenda Vital se comunicara contigo en menos de 24 horas.
-                </p>
+          <div className="platform-access-card">
+            <div className="platform-access-heading">
+              <span className="platform-access-mark" aria-hidden="true">→</span>
+              <div>
+                <span className="platform-card-kicker">Acceso a AgendaVital</span>
+                <h3>Entra y explora la plataforma</h3>
               </div>
-            ) : (
-              <form className="landing-form" noValidate onSubmit={handleSubmit}>
-                <LandingField label="Nombre completo *" error={errors.nombre}>
-                  <input
-                    name="nombre"
-                    value={form.nombre}
-                    onChange={updateField}
-                    placeholder="Ej: Maria Garcia"
-                    className={errors.nombre ? "error" : ""}
-                  />
-                </LandingField>
-                <LandingField label="Empresa *" error={errors.empresa}>
-                  <input
-                    name="empresa"
-                    value={form.empresa}
-                    onChange={updateField}
-                    placeholder="Ej: Manufacturas del Valle"
-                    className={errors.empresa ? "error" : ""}
-                  />
-                </LandingField>
-                <LandingField label="Correo electrónico *" error={errors.correo}>
-                  <input
-                    name="correo"
-                    type="email"
-                    value={form.correo}
-                    onChange={updateField}
-                    placeholder="correo@empresa.com"
-                    className={errors.correo ? "error" : ""}
-                  />
-                </LandingField>
-                <LandingField label="Teléfono (opcional)">
-                  <input
-                    name="telefono"
-                    type="tel"
-                    value={form.telefono}
-                    onChange={updateField}
-                    placeholder="+57 300 000 0000"
-                  />
-                </LandingField>
-                <LandingField label="¿Qué necesitas gestionar? *" error={errors.mensaje}>
-                  <textarea
-                    name="mensaje"
-                    value={form.mensaje}
-                    onChange={updateField}
-                    placeholder="Cuentanos brevemente sobre tu empresa y lo que buscas..."
-                    className={errors.mensaje ? "error" : ""}
-                  />
-                </LandingField>
-                <button type="submit" className="form-submit">Solicitar demo gratuita →</button>
-              </form>
-            )}
+            </div>
+            <p>Ingresa con una cuenta habilitada y consulta los módulos disponibles según tu rol.</p>
+            <div className="platform-demo-note">
+              <strong>Entorno de demostración</strong>
+              <span>Usa datos ficticios. No ingreses información real, médica o sensible.</span>
+            </div>
+            <Link to={ROUTES.login} className="platform-access-cta">
+              Iniciar sesión
+              <span aria-hidden="true">→</span>
+            </Link>
+            <a className="platform-repo-link" href="https://github.com/agendavital/AgendaVital" target="_blank" rel="noreferrer">
+              Ver el repositorio del proyecto <span aria-hidden="true">↗</span>
+            </a>
           </div>
         </div>
       </section>
 
-      <section id="faq" className="landing-section faq-section">
+      <section id="faq" className="landing-section faq-section" aria-labelledby="faq-title">
         <span className="etiqueta-seccion">Preguntas frecuentes</span>
-        <h2 className="titulo-seccion">Resolvemos tus dudas</h2>
-        <p className="subtitulo-seccion">Si no encuentras lo que buscas, escribenos al formulario de arriba.</p>
+        <h2 id="faq-title" className="titulo-seccion">Resolvemos tus dudas</h2>
+        <p className="subtitulo-seccion">Información sobre el alcance y el uso de AgendaVital.</p>
         <div className="faq-lista">
           {faqs.map((faq, index) => {
             const active = activeFaq === index;
@@ -375,6 +300,7 @@ export default function LandingPage() {
                 <div
                   id={`faq-answer-${index}`}
                   className="faq-respuesta"
+                  hidden={!active}
                   role="region"
                   aria-labelledby={`faq-question-${index}`}
                 >
@@ -385,40 +311,41 @@ export default function LandingPage() {
           })}
         </div>
       </section>
+      </main>
 
       <footer className="landing-footer">
         <div className="footer-inner">
           <div className="footer-brand">
-            <a href="#hero" className="landing-logo">Agenda<span>Vital</span></a>
+            <a href="#hero" className="landing-logo" aria-label="AgendaVital, inicio">Agenda<span>Vital</span></a>
             <p>
-              Plataforma web para la gestion integral de salud ocupacional empresarial.
-              Desarrollada por estudiantes ADSO - SENA, ficha 3223876.
+              AgendaVital coordina procesos de salud ocupacional.
+              Desarrollado por estudiantes ADSO - SENA, ficha 3223876.
             </p>
           </div>
           <div className="footer-col">
             <h4>Plataforma</h4>
             <ul>
               <li><a href="#beneficios">Beneficios</a></li>
-              <li><a href="#prueba-social">Casos de exito</a></li>
-              <li><a href="#faq">FAQ</a></li>
-              <li><a href="#contacto">Solicitar demo</a></li>
+              <li><a href="#flujo-proceso">Flujo del proceso</a></li>
+              <li><a href="#participantes">Perfiles</a></li>
+              <li><a href="#faq">Preguntas frecuentes</a></li>
+              <li><a href="#plataforma">Conocer AgendaVital</a></li>
             </ul>
           </div>
           <div className="footer-col">
             <h4>Acceso</h4>
             <ul>
-              <li><Link to={ROUTES.login}>Inicio de sesion</Link></li>
-              <li><Link to={ROUTES.forgotPassword}>Recuperar contrasena</Link></li>
-              <li><a href="#contacto">Contacto</a></li>
+              <li><Link to={ROUTES.login}>Inicio de sesión</Link></li>
+              <li><Link to={ROUTES.forgotPassword}>Recuperar contraseña</Link></li>
             </ul>
           </div>
         </div>
         <div className="footer-bottom">
-          <p>© 2026 Agenda Vital - Todos los derechos reservados.</p>
+          <p>© 2026 AgendaVital · Proyecto formativo ADSO - SENA.</p>
           <div className="footer-legal">
             <Link to={ROUTES.privacy}>Privacidad</Link>
             <Link to={ROUTES.terms}>Términos</Link>
-            <a href="#contacto">Contacto</a>
+            <a href="#plataforma">AgendaVital</a>
           </div>
         </div>
       </footer>
@@ -426,33 +353,24 @@ export default function LandingPage() {
   );
 }
 
-function Stat({ value, label }) {
+function Stat({ value, label, description }) {
   return (
-    <div className="stat-item">
-      <div className="stat-num">{value}</div>
-      <div className="stat-label">{label}</div>
-    </div>
+    <li className="stat-item">
+      <span className="stat-num" aria-hidden="true">{value}</span>
+      <span className="stat-label">{label}</span>
+      <span className="stat-description">{description}</span>
+    </li>
   );
 }
 
 function ContactPoint({ icon, title, text }) {
   return (
     <li>
-      <div className="punto-icono">{icon}</div>
+      <div className="punto-icono" aria-hidden="true">{icon}</div>
       <div className="punto-texto">
         <strong>{title}</strong>
         <span>{text}</span>
       </div>
     </li>
-  );
-}
-
-function LandingField({ label, error, children }) {
-  return (
-    <label className="form-grupo">
-      <span>{label}</span>
-      {children}
-      <small className={`form-error ${error ? "visible" : ""}`}>{error}</small>
-    </label>
   );
 }

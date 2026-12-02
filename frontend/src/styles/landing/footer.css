@@ -44,8 +44,8 @@
 }
 
 .footer-col a {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 0.83rem;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.88rem;
   transition: color 0.2s;
 }
 
@@ -74,8 +74,8 @@
 }
 
 .footer-legal a {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.84rem;
   transition: color 0.2s;
 }
 

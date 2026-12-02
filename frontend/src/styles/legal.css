@@ -37,7 +37,7 @@
 
 .legal-top-links a,
 .legal-footer a {
-  color: #536579;
+  color: #475b6e;
   font-size: 0.9rem;
   font-weight: 650;
   transition: color 0.18s ease;
@@ -111,6 +111,8 @@
 
 .legal-updated {
   display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   padding: 7px 12px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
@@ -238,6 +240,17 @@
   color: #526477;
   font-size: 0.96rem;
   line-height: 1.8;
+}
+
+.legal-section a {
+  color: var(--verde);
+  font-weight: 700;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.legal-section a:hover {
+  color: var(--azul-oscuro);
 }
 
 .legal-section p {

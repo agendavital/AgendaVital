@@ -1,8 +1,8 @@
-.contacto-section {
+.platform-section {
   background: var(--verde-suave);
 }
 
-.contacto-inner {
+.platform-explore-inner {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: start;
@@ -33,7 +33,9 @@
   border: 1px solid rgba(13, 110, 78, 0.15);
   border-radius: 8px;
   background: var(--verde-suave);
+  color: var(--verde);
   font-size: 0.9rem;
+  font-weight: 800;
 }
 
 .punto-texto strong {
@@ -44,12 +46,132 @@
 
 .punto-texto span {
   color: var(--gris-600);
-  font-size: 0.82rem;
+  font-size: 1rem;
 }
 
 .landing-form {
   display: grid;
   gap: 1.25rem;
+}
+
+.platform-access-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  overflow: hidden;
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  border: 1px solid rgba(11, 45, 69, 0.13);
+  border-radius: 22px;
+  background: var(--blanco);
+  box-shadow: 0 22px 54px rgba(11, 45, 69, 0.12);
+}
+
+.platform-access-card::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--verde), #7FFFD4);
+  content: "";
+}
+
+.platform-access-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.platform-access-mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 1px solid rgba(13, 110, 78, 0.12);
+  border-radius: 14px;
+  background: var(--verde-suave);
+  color: var(--verde);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.platform-access-card > p {
+  margin: 0;
+  color: var(--gris-600);
+  line-height: 1.6;
+}
+
+.platform-card-kicker {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--verde);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.platform-access-heading h3 {
+  margin: 0;
+  color: var(--azul-oscuro);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  line-height: 1.35;
+}
+
+.platform-demo-note {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border-left: 4px solid var(--verde);
+  border-radius: 0 10px 10px 0;
+  background: var(--verde-suave);
+  color: var(--gris-600);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.platform-demo-note strong {
+  color: var(--azul-oscuro);
+}
+
+.platform-access-cta {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--verde);
+  box-shadow: 0 10px 22px rgba(13, 110, 78, 0.18);
+  color: var(--blanco);
+  font-size: 1rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.platform-access-cta:hover {
+  transform: translateY(-2px);
+  background: var(--azul-oscuro);
+  box-shadow: 0 14px 26px rgba(11, 45, 69, 0.2);
+}
+
+.platform-repo-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--azul-oscuro);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.platform-repo-link:hover {
+  color: var(--verde);
 }
 
 .form-grupo {
@@ -106,6 +228,7 @@
 }
 
 .form-submit {
+  display: block;
   width: 100%;
   padding: 0.9rem;
   border: none;
@@ -115,11 +238,13 @@
   cursor: pointer;
   font-size: 1rem;
   font-weight: 800;
+  text-align: center;
+  text-decoration: none;
   transition: background 0.2s, transform 0.2s;
 }
 
 .form-submit:hover {
-  background: var(--verde-claro);
+  background: #09563e;
   transform: translateY(-1px);
 }
 
@@ -155,5 +280,5 @@
 }
 
 @media (max-width: 980px) {
-  .contacto-inner { grid-template-columns: 1fr; }
+  .platform-explore-inner { grid-template-columns: 1fr; }
 }
