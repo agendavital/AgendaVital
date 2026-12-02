@@ -109,7 +109,13 @@ export default function MedicalResultsPage() {
       setSuccess(
         `Resultado de ${evaluation.candidato} registrado correctamente.`,
       );
-      await refresh();
+      try {
+        await refresh();
+      } catch {
+        setSubmitError(
+          "El resultado se guardó, pero no se pudo actualizar la lista. Recarga la página para ver el registro.",
+        );
+      }
     } catch (error) {
       setSubmitError(error.message ?? "No se pudo registrar el resultado.");
     } finally {
@@ -195,8 +201,9 @@ export default function MedicalResultsPage() {
       options.concepts.length > 0 &&
       options.appointments.length === 0 ? (
         <p className="alert alert-warning" role="status">
-          No hay citas atendidas pendientes de evaluación en tu clínica. La cita
-          debe finalizar antes de registrar su resultado.
+          No hay citas con horario finalizado pendientes de evaluación en tu
+          clínica. Cuando termine una cita programada, podrás registrar su
+          resultado.
         </p>
       ) : null}
 
@@ -209,18 +216,19 @@ export default function MedicalResultsPage() {
             <p className="eyebrow">Nueva evaluación</p>
             <h2 id="evaluation-form-title">Registrar resultado ocupacional</h2>
             <p>
-              La cita debe haber finalizado. El sistema la vincula con tu perfil
-              médico y la clínica asignada.
+              Se muestran citas de tu clínica cuyo horario ya finalizó. El
+              sistema las vincula con tu perfil médico y valida la recepción del
+              perfil del cargo antes de guardar el resultado.
             </p>
           </div>
 
           <form className="form medical-results__form" onSubmit={handleSubmit}>
-            <Field label="Cita atendida">
+            <Field label="Cita con horario finalizado">
               <select
                 required
                 value={form.citaId}
                 onChange={(event) =>
-                  setForm({ ...form, citaId: event.target.value })
+                  setForm({ ...emptyForm, citaId: event.target.value })
                 }
               >
                 <option value="">Selecciona una cita</option>

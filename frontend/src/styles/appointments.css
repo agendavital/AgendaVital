@@ -119,6 +119,51 @@
   font-weight: 700;
 }
 
+.appointments-list__status-cell,
+.appointments-list__cancel-form,
+.appointments-list__cancel-form > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.appointments-list__status-cell {
+  flex-wrap: wrap;
+  min-width: 190px;
+}
+
+.appointments-list__attendance {
+  flex-basis: 100%;
+  color: var(--verde-oscuro);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.appointments-list__cancel-form {
+  flex-wrap: wrap;
+  min-width: 240px;
+}
+
+.appointments-list__cancel-form label {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.appointments-list__cancel-form input {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--gris-300);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.appointments-list__cancel-form .button {
+  padding: 9px 12px;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 720px) {
   .appointments-form {
     padding: 22px;

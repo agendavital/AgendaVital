@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -15,6 +17,7 @@ import { PermissionsGuard } from '../../../auth/permissions.guard';
 import { AvailabilityQueryDto } from '../dto/availability-query.dto';
 import { AppointmentListItemDto } from '../dto/appointment-list-item.dto';
 import { CreateAppointmentDto } from '../dto/create-appointment.dto';
+import { CancelAppointmentDto } from '../dto/cancel-appointment.dto';
 import { CitasService } from '../services/citas.service';
 
 type AuthenticatedRequest = Request & {
@@ -59,5 +62,33 @@ export class CitasController {
     @Req() request: AuthenticatedRequest,
   ): Promise<AppointmentListItemDto> {
     return this.citasService.create(body, request.user.sub, request.user.role);
+  }
+
+  @Patch(':id/cancel')
+  @Permissions('appointments:read')
+  cancel(
+    @Param('id') id: string,
+    @Body() body: CancelAppointmentDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.citasService.cancel(
+      id,
+      body,
+      request.user.sub,
+      request.user.role,
+    );
+  }
+
+  @Patch(':id/confirm-attendance')
+  @Permissions('appointments:read')
+  confirmAttendance(
+    @Param('id') id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.citasService.confirmAttendance(
+      id,
+      request.user.sub,
+      request.user.role,
+    );
   }
 }

@@ -19,3 +19,16 @@ export function createAppointment(appointment) {
     body: JSON.stringify(appointment),
   });
 }
+
+export function cancelAppointment(appointmentId, reason) {
+  return apiRequest(`/appointments/${appointmentId}/cancel`, {
+    method: "PATCH",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function confirmAppointmentAttendance(appointmentId) {
+  return apiRequest(`/appointments/${appointmentId}/confirm-attendance`, {
+    method: "PATCH",
+  });
+}

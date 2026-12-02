@@ -9,5 +9,6 @@ export class AppointmentListItemDto {
   city!: string | null;
   startsAt!: string;
   endsAt!: string;
+  confirmedAt!: string | null;
   status!: string;
 }

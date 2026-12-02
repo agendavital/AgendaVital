@@ -37,6 +37,7 @@ export class EvaluacionesService {
       this.prisma.cita.findMany({
         where: {
           EstadoCita: { Codigo: 'PROGRAMADA' },
+          ConfirmadaEn: { not: null },
           EvaluacionOcupacional: { is: null },
           Disponibilidad: {
             is: {
@@ -274,6 +275,7 @@ export class EvaluacionesService {
         select: {
           CitaId: true,
           EstadoCita: { select: { Codigo: true } },
+          ConfirmadaEn: true,
           EvaluacionOcupacional: { select: { EvaluacionOcupacionalId: true } },
           Disponibilidad: {
             select: {
@@ -355,6 +357,11 @@ export class EvaluacionesService {
     if (appointment.EstadoCita.Codigo !== 'PROGRAMADA') {
       throw new BadRequestException(
         'Solo se pueden evaluar citas que estén programadas.',
+      );
+    }
+    if (!appointment.ConfirmadaEn) {
+      throw new BadRequestException(
+        'La clínica debe confirmar la asistencia antes de registrar la evaluación.',
       );
     }
     if (appointment.Disponibilidad.FinEn > new Date()) {

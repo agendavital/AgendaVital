@@ -10,6 +10,7 @@ import { PrismaService } from '../../../database/prisma/prisma.service';
 import { AvailabilityQueryDto } from '../dto/availability-query.dto';
 import { AppointmentListItemDto } from '../dto/appointment-list-item.dto';
 import { CreateAppointmentDto } from '../dto/create-appointment.dto';
+import { CancelAppointmentDto } from '../dto/cancel-appointment.dto';
 
 @Injectable()
 export class CitasService {
@@ -329,6 +330,25 @@ export class CitasService {
           },
         });
 
+        const reminderScheduledAt = new Date(
+          Math.max(Date.now(), slot.InicioEn.getTime() - 24 * 60 * 60 * 1000),
+        );
+        await transaction.notificacion.create({
+          data: {
+            UsuarioDestinatarioId:
+              request.ProcesoOcupacional.Candidato.UsuarioId,
+            ProcesoOcupacionalId:
+              request.ProcesoOcupacional.ProcesoOcupacionalId,
+            CitaId: appointment.CitaId,
+            TipoEvento: 'RECORDATORIO_CITA',
+            Canal: 'EMAIL',
+            Asunto: 'Recordatorio de tu cita ocupacional',
+            Mensaje: `Te recordamos tu cita ocupacional del ${appointmentDate} en ${clinicLocation}.`,
+            Estado: 'PENDIENTE',
+            ProgramadaEn: reminderScheduledAt,
+          },
+        });
+
         return appointment.CitaId;
       });
     } catch (error) {
@@ -356,9 +376,286 @@ export class CitasService {
     return this.toListItem(created);
   }
 
+  async cancel(
+    appointmentIdInput: string,
+    input: CancelAppointmentDto,
+    userId: number,
+    role: string,
+  ) {
+    if (!['ADMIN', 'HR', 'CLINIC'].includes(role)) {
+      throw new ForbiddenException(
+        'Tu perfil no puede cancelar citas programadas.',
+      );
+    }
+    if (!/^[1-9]\d*$/.test(appointmentIdInput)) {
+      throw new BadRequestException(
+        'El identificador de la cita no es válido.',
+      );
+    }
+    const reason = input.reason.trim();
+    if (!reason) {
+      throw new BadRequestException('Indica el motivo de cancelación.');
+    }
+
+    const appointmentId = BigInt(appointmentIdInput);
+    const [user, appointment, cancelledStatus, cancelledRequestStatus] =
+      await Promise.all([
+        this.prisma.usuario.findUnique({
+          where: { UsuarioId: userId },
+          select: { EmpresaId: true, ClinicaId: true },
+        }),
+        this.prisma.cita.findUnique({
+          where: { CitaId: appointmentId },
+          select: {
+            EstadoCita: { select: { Codigo: true } },
+            EvaluacionOcupacional: {
+              select: { EvaluacionOcupacionalId: true },
+            },
+            Disponibilidad: {
+              select: {
+                DisponibilidadId: true,
+                Estado: true,
+                InicioEn: true,
+                ClinicaId: true,
+              },
+            },
+            SolicitudExamen: {
+              select: {
+                SolicitudExamenId: true,
+                EstadoSolicitud: { select: { Codigo: true } },
+                ProcesoOcupacional: {
+                  select: {
+                    EmpresaId: true,
+                    ProcesoOcupacionalId: true,
+                    Candidato: { select: { UsuarioId: true } },
+                  },
+                },
+              },
+            },
+          },
+        }),
+        this.prisma.estadoCita.findUnique({
+          where: { Codigo: 'CANCELADA' },
+          select: { EstadoCitaId: true },
+        }),
+        this.prisma.estadoSolicitud.findUnique({
+          where: { Codigo: 'CANCELADA' },
+          select: { EstadoSolicitudId: true },
+        }),
+      ]);
+
+    if (!user) throw new NotFoundException('No se encontró el usuario.');
+    if (!appointment) throw new NotFoundException('No se encontró la cita.');
+    if (
+      (role === 'HR' &&
+        (!user.EmpresaId ||
+          appointment.SolicitudExamen.ProcesoOcupacional.EmpresaId !==
+            user.EmpresaId)) ||
+      (role === 'CLINIC' &&
+        (!user.ClinicaId ||
+          appointment.Disponibilidad.ClinicaId !== user.ClinicaId))
+    ) {
+      throw new NotFoundException('No se encontró la cita en tu organización.');
+    }
+    if (appointment.EstadoCita.Codigo !== 'PROGRAMADA') {
+      throw new BadRequestException(
+        'Solo se pueden cancelar citas que estén programadas.',
+      );
+    }
+    if (appointment.SolicitudExamen.EstadoSolicitud.Codigo !== 'SOLICITADA') {
+      throw new BadRequestException(
+        'La solicitud del examen ya no está activa.',
+      );
+    }
+    if (appointment.Disponibilidad.InicioEn <= new Date()) {
+      throw new BadRequestException(
+        'No se puede cancelar una cita cuya hora de inicio ya llegó.',
+      );
+    }
+    if (appointment.EvaluacionOcupacional) {
+      throw new ConflictException(
+        'La cita ya tiene una evaluación registrada.',
+      );
+    }
+    if (!cancelledStatus) {
+      throw new InternalServerErrorException(
+        'No está configurado el estado CANCELADA para las citas.',
+      );
+    }
+    if (!cancelledRequestStatus) {
+      throw new InternalServerErrorException(
+        'No está configurado el estado CANCELADA para las solicitudes.',
+      );
+    }
+
+    await this.prisma.$transaction(async (transaction) => {
+      const cancelled = await transaction.cita.updateMany({
+        where: {
+          CitaId: appointmentId,
+          EstadoCita: { Codigo: 'PROGRAMADA' },
+        },
+        data: {
+          EstadoCitaId: cancelledStatus.EstadoCitaId,
+          CanceladaEn: new Date(),
+          MotivoCancelacion: reason,
+        },
+      });
+      if (cancelled.count !== 1) {
+        throw new ConflictException(
+          'La cita cambió de estado. Recarga la página antes de continuar.',
+        );
+      }
+
+      const cancelledRequest = await transaction.solicitudExamen.updateMany({
+        where: {
+          SolicitudExamenId: appointment.SolicitudExamen.SolicitudExamenId,
+          EstadoSolicitud: { Codigo: 'SOLICITADA' },
+        },
+        data: { EstadoSolicitudId: cancelledRequestStatus.EstadoSolicitudId },
+      });
+      if (cancelledRequest.count !== 1) {
+        throw new ConflictException(
+          'La solicitud del examen cambió de estado; no se guardó la cancelación.',
+        );
+      }
+
+      const released = await transaction.disponibilidad.updateMany({
+        where: {
+          DisponibilidadId: appointment.Disponibilidad.DisponibilidadId,
+          Estado: 'RESERVADA',
+        },
+        data: { Estado: 'DISPONIBLE' },
+      });
+      if (released.count !== 1) {
+        throw new ConflictException(
+          'No se pudo liberar el horario de la cita; no se guardó la cancelación.',
+        );
+      }
+
+      await transaction.notificacion.updateMany({
+        where: {
+          CitaId: appointmentId,
+          TipoEvento: 'RECORDATORIO_CITA',
+          Estado: 'PENDIENTE',
+        },
+        data: { Estado: 'CANCELADA' },
+      });
+      await transaction.notificacion.create({
+        data: {
+          UsuarioDestinatarioId:
+            appointment.SolicitudExamen.ProcesoOcupacional.Candidato.UsuarioId,
+          ProcesoOcupacionalId:
+            appointment.SolicitudExamen.ProcesoOcupacional.ProcesoOcupacionalId,
+          CitaId: appointmentId,
+          TipoEvento: 'CITA_CANCELADA',
+          Canal: 'INTERNO',
+          Asunto: 'Tu cita ocupacional fue cancelada',
+          Mensaje: `La cita fue cancelada. Motivo: ${reason}`,
+          Estado: 'ENVIADA',
+        },
+      });
+    });
+
+    const updated = await this.prisma.cita.findUnique({
+      where: { CitaId: appointmentId },
+      select: this.appointmentSelect,
+    });
+    if (!updated) {
+      throw new InternalServerErrorException(
+        'La cita se canceló, pero no se pudo cargar para mostrarla.',
+      );
+    }
+    return this.toListItem(updated);
+  }
+
+  async confirmAttendance(
+    appointmentIdInput: string,
+    userId: number,
+    role: string,
+  ) {
+    if (role !== 'CLINIC') {
+      throw new ForbiddenException(
+        'Solo el personal de la clínica puede confirmar la asistencia.',
+      );
+    }
+    if (!/^[1-9]\d*$/.test(appointmentIdInput)) {
+      throw new BadRequestException(
+        'El identificador de la cita no es válido.',
+      );
+    }
+
+    const appointmentId = BigInt(appointmentIdInput);
+    const [user, appointment] = await Promise.all([
+      this.prisma.usuario.findUnique({
+        where: { UsuarioId: userId },
+        select: { ClinicaId: true },
+      }),
+      this.prisma.cita.findUnique({
+        where: { CitaId: appointmentId },
+        select: {
+          ConfirmadaEn: true,
+          EstadoCita: { select: { Codigo: true } },
+          Disponibilidad: {
+            select: { ClinicaId: true, InicioEn: true, FinEn: true },
+          },
+        },
+      }),
+    ]);
+    if (!user?.ClinicaId) {
+      throw new NotFoundException('No se encontró la clínica del usuario.');
+    }
+    if (!appointment) throw new NotFoundException('No se encontró la cita.');
+    if (appointment.Disponibilidad.ClinicaId !== user.ClinicaId) {
+      throw new NotFoundException('No se encontró la cita en tu clínica.');
+    }
+    if (appointment.EstadoCita.Codigo !== 'PROGRAMADA') {
+      throw new BadRequestException(
+        'Solo puedes confirmar la asistencia de una cita programada.',
+      );
+    }
+    if (appointment.ConfirmadaEn) {
+      throw new ConflictException(
+        'La asistencia de esta cita ya fue confirmada.',
+      );
+    }
+    const now = new Date();
+    if (appointment.Disponibilidad.InicioEn > now) {
+      throw new BadRequestException(
+        'La asistencia solo se confirma desde la hora de inicio programada.',
+      );
+    }
+
+    const confirmedAt = new Date();
+    const updated = await this.prisma.cita.updateMany({
+      where: {
+        CitaId: appointmentId,
+        ConfirmadaEn: null,
+        EstadoCita: { Codigo: 'PROGRAMADA' },
+      },
+      data: { ConfirmadaEn: confirmedAt },
+    });
+    if (updated.count !== 1) {
+      throw new ConflictException(
+        'La cita cambió mientras confirmabas la asistencia. Recarga la página.',
+      );
+    }
+
+    const refreshed = await this.prisma.cita.findUnique({
+      where: { CitaId: appointmentId },
+      select: this.appointmentSelect,
+    });
+    if (!refreshed) {
+      throw new InternalServerErrorException(
+        'La asistencia se confirmó, pero no se pudo cargar la cita.',
+      );
+    }
+    return this.toListItem(refreshed);
+  }
+
   private readonly appointmentSelect = {
     CitaId: true,
     SolicitudExamenId: true,
+    ConfirmadaEn: true,
     EstadoCita: { select: { Nombre: true } },
     SolicitudExamen: {
       select: {
@@ -389,6 +686,7 @@ export class CitasService {
   private toListItem(appointment: {
     CitaId: bigint;
     SolicitudExamenId: bigint;
+    ConfirmadaEn: Date | null;
     EstadoCita: { Nombre: string };
     SolicitudExamen: {
       TipoExamen: { Nombre: string };
@@ -422,6 +720,7 @@ export class CitasService {
       city: availability.Clinica.Ciudad,
       startsAt: availability.InicioEn.toISOString(),
       endsAt: availability.FinEn.toISOString(),
+      confirmedAt: appointment.ConfirmadaEn?.toISOString() ?? null,
       status: appointment.EstadoCita.Nombre,
     };
   }
