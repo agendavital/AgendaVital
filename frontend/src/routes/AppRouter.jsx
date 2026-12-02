@@ -7,6 +7,7 @@ import AuditPage from "../pages/AuditPage";
 import AccessControlPage from "../pages/AccessControlPage";
 import CandidatesPage from "../pages/CandidatesPage";
 import CandidatePortalPage from "../pages/CandidatePortalPage";
+import CompanyPortalPage from "../pages/CompanyPortalPage";
 import ClinicManagementPage from "../pages/ClinicManagementPage";
 import DashboardPage from "../pages/DashboardPage";
 import DocumentsPage from "../pages/DocumentsPage";
@@ -64,6 +65,17 @@ export default function AppRouter() {
           element={
             <RoleRoute requiredPermission={MODULE_PERMISSIONS.processes}>
               <ProcessesPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path={ROUTES.companyPortal}
+          element={
+            <RoleRoute
+              requiredPermission={MODULE_PERMISSIONS.companyPortal}
+              requiredRole="HR"
+            >
+              <CompanyPortalPage />
             </RoleRoute>
           }
         />

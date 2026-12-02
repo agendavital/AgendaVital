@@ -10,7 +10,11 @@ export default function MainLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
-  const visibleLinks = MODULES.filter((module) => hasPermission(user, module.permission));
+  const visibleLinks = MODULES.filter(
+    (module) =>
+      hasPermission(user, module.permission) &&
+      (!module.role || module.role === user.role),
+  );
 
   function handleLogout() {
     signOut();

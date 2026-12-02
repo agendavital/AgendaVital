@@ -184,6 +184,14 @@ export default function ProcessesPage() {
       setProfileMessage(
         `${result.message} ${new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(result.registradoEn))}.`,
       );
+      try {
+        setProcesses(await getProcesses());
+        setProcessesError("");
+      } catch {
+        setProcessesError(
+          "El perfil se guardó, pero no se pudo actualizar el estado en la lista. Recarga la página para verlo.",
+        );
+      }
     } catch (error) {
       setProfileError(error.message ?? "No se pudo guardar la información del cargo.");
     } finally {
@@ -329,6 +337,21 @@ export default function ProcessesPage() {
                   `${process.documentType} ${process.documentNumber}`,
               },
               { key: "company", header: "Empresa" },
+              {
+                key: "workplaceProfileStatus",
+                header: "Perfil del cargo",
+                render: (process) => (
+                  <StatusBadge
+                    value={
+                      process.workplaceProfileStatus === "RECIBIDO"
+                        ? "Revisado por el profesional"
+                        : process.workplaceProfileStatus === "REGISTRADO"
+                          ? "Registrado"
+                          : "Pendiente de registro"
+                    }
+                  />
+                ),
+              },
               {
                 key: "status",
                 header: "Estado",

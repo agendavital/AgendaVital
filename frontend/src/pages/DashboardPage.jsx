@@ -9,7 +9,10 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const firstName = user.name.trim().split(/\s+/)[0];
   const availableModules = MODULES.filter(
-    (module) => module.key !== "dashboard" && hasPermission(user, module.permission),
+    (module) =>
+      module.key !== "dashboard" &&
+      hasPermission(user, module.permission) &&
+      (!module.role || module.role === user.role),
   );
   const isAdmin = user.role === ROLES.ADMIN;
 

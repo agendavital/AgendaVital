@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -170,6 +171,7 @@ export class ProcessesService {
         },
         Empresa: { select: { RazonSocial: true } },
         EstadoProceso: { select: { Nombre: true } },
+        PerfilCargo: { select: { RecibidoEn: true } },
       },
     });
 
@@ -181,9 +183,127 @@ export class ProcessesService {
       documentNumber: process.Candidato.NumeroDocumento,
       company: process.Empresa.RazonSocial,
       status: process.EstadoProceso.Nombre,
+      workplaceProfileStatus: !process.PerfilCargo
+        ? 'PENDIENTE'
+        : process.PerfilCargo.RecibidoEn
+          ? 'RECIBIDO'
+          : 'REGISTRADO',
       startDate: process.FechaInicio.toISOString().slice(0, 10),
       closeDate: process.FechaCierre?.toISOString().slice(0, 10) ?? null,
     }));
+  }
+
+  async getCompanyTracking(userId: number, role: string) {
+    if (role !== 'HR') {
+      throw new ForbiddenException(
+        'El seguimiento empresarial está disponible para cuentas de empresa.',
+      );
+    }
+
+    const user = await this.prisma.usuario.findUnique({
+      where: { UsuarioId: userId },
+      select: {
+        EmpresaId: true,
+        Empresa: { select: { Activa: true } },
+      },
+    });
+    if (!user?.EmpresaId || !user.Empresa?.Activa) {
+      throw new NotFoundException(
+        'La cuenta no está vinculada a una empresa activa.',
+      );
+    }
+
+    const processes = await this.prisma.procesoOcupacional.findMany({
+      where: { EmpresaId: user.EmpresaId },
+      orderBy: [{ FechaInicio: 'desc' }, { ProcesoOcupacionalId: 'desc' }],
+      select: {
+        ProcesoOcupacionalId: true,
+        FechaInicio: true,
+        FechaCierre: true,
+        EstadoProceso: { select: { Nombre: true } },
+        Candidato: {
+          select: {
+            Usuario: { select: { Nombres: true, Apellidos: true } },
+          },
+        },
+        PerfilCargo: {
+          select: { RegistradoEn: true, RecibidoEn: true },
+        },
+        SolicitudExamen: {
+          select: {
+            Cita: {
+              select: {
+                EstadoCita: { select: { Nombre: true } },
+                Disponibilidad: {
+                  select: {
+                    InicioEn: true,
+                    Clinica: { select: { Nombre: true, Ciudad: true } },
+                  },
+                },
+                EvaluacionOcupacional: {
+                  select: { CerradaEn: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return processes.map((process) => {
+      const appointments = process.SolicitudExamen.flatMap(({ Cita }) =>
+        Cita
+          ? [
+              {
+                status: Cita.EstadoCita.Nombre,
+                startsAt: Cita.Disponibilidad.InicioEn.toISOString(),
+                clinic: Cita.Disponibilidad.Clinica.Nombre,
+                city: Cita.Disponibilidad.Clinica.Ciudad,
+                evaluationClosed: Boolean(
+                  Cita.EvaluacionOcupacional?.CerradaEn,
+                ),
+                evaluationRegistered: Boolean(Cita.EvaluacionOcupacional),
+              },
+            ]
+          : [],
+      );
+      const latestAppointment = appointments.sort(
+        (left, right) =>
+          new Date(right.startsAt).getTime() -
+          new Date(left.startsAt).getTime(),
+      )[0];
+
+      return {
+        id: process.ProcesoOcupacionalId.toString(),
+        candidateName:
+          `${process.Candidato.Usuario.Nombres} ${process.Candidato.Usuario.Apellidos}`.trim(),
+        status: process.EstadoProceso.Nombre,
+        startDate: process.FechaInicio.toISOString().slice(0, 10),
+        closeDate: process.FechaCierre?.toISOString().slice(0, 10) ?? null,
+        workplaceProfileStatus: !process.PerfilCargo
+          ? 'PENDIENTE'
+          : process.PerfilCargo.RecibidoEn
+            ? 'RECIBIDO'
+            : 'REGISTRADO',
+        examRequestsCount: process.SolicitudExamen.length,
+        appointmentsCount: appointments.length,
+        latestAppointment: latestAppointment
+          ? {
+              startsAt: latestAppointment.startsAt,
+              clinic: latestAppointment.clinic,
+              city: latestAppointment.city,
+              status: latestAppointment.status,
+            }
+          : null,
+        evaluationStatus: appointments.some(
+          (appointment) => appointment.evaluationClosed,
+        )
+          ? 'FINALIZADA'
+          : appointments.some((appointment) => appointment.evaluationRegistered)
+            ? 'REGISTRADA'
+            : 'PENDIENTE',
+      };
+    });
   }
 
   async getFormOptions(userId: number, role: string) {

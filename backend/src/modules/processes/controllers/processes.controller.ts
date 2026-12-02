@@ -13,6 +13,7 @@ import { JwtAuthGuard } from '../../../auth/JwtAuthGuard';
 import { RolesGuard } from '../../../auth/roles.guard';
 import { Permissions } from '../../../auth/permissions.decorator';
 import { PermissionsGuard } from '../../../auth/permissions.guard';
+import { Roles } from '../../../auth/roles.decorator';
 import { CreateProcessDto } from '../dto/create-process.dto';
 import { ProcessListItemDto } from '../dto/process-list-item.dto';
 import { UpsertPerfilCargoDto } from '../dto/upsert-perfil-cargo.dto';
@@ -35,6 +36,16 @@ export class ProcessesController {
   @Permissions('processes:read')
   findAll(@Req() request: AuthenticatedRequest): Promise<ProcessListItemDto[]> {
     return this.processesService.findAll(request.user.sub, request.user.role);
+  }
+
+  @Get('company-tracking')
+  @Roles('HR')
+  @Permissions('processes:read')
+  getCompanyTracking(@Req() request: AuthenticatedRequest) {
+    return this.processesService.getCompanyTracking(
+      request.user.sub,
+      request.user.role,
+    );
   }
 
   @Get('options')

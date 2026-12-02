@@ -23,6 +23,14 @@ export const MODULES = [
     permission: "processes:read",
   },
   {
+    key: "companyPortal",
+    to: ROUTES.companyPortal,
+    label: "Portal de empresa",
+    description: "Consulta el avance administrativo de los procesos de tu empresa.",
+    permission: "processes:read",
+    role: "HR",
+  },
+  {
     key: "examRequests",
     to: ROUTES.examRequests,
     label: "Exámenes",

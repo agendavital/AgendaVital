@@ -4,6 +4,10 @@ export function getProcesses() {
   return apiRequest("/processes");
 }
 
+export function getCompanyTracking() {
+  return apiRequest("/processes/company-tracking");
+}
+
 export function getProcessOptions() {
   return apiRequest("/processes/options");
 }
