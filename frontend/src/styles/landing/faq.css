@@ -92,6 +92,10 @@
   transition: max-height 0.35s ease, padding 0.25s;
 }
 
+.faq-respuesta[hidden] {
+  display: none;
+}
+
 .faq-item.activo .faq-respuesta {
   max-height: 300px;
   padding: 0 1.3rem 1.1rem;
@@ -100,7 +104,7 @@
 .faq-respuesta p {
   margin: 0;
   color: var(--gris-600);
-  font-size: 0.9rem;
+  font-size: 1rem;
   line-height: 1.75;
 }
 
