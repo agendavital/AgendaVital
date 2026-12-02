@@ -71,9 +71,14 @@ export default function ReportsPage() {
           <h1>Reportes</h1>
           <p>Consulta el estado actual de los procesos, solicitudes y citas.</p>
         </div>
-        <Button type="button" variant="secondary" onClick={handleRefresh} disabled={isLoading}>
-          {isLoading ? "Actualizando…" : "Actualizar reporte"}
-        </Button>
+        <div className="reports-page__actions">
+          <Button type="button" variant="secondary" onClick={handleRefresh} disabled={isLoading}>
+            {isLoading ? "Actualizando…" : "Actualizar reporte"}
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => window.print()} disabled={isLoading || Boolean(error)}>
+            Guardar reporte en PDF
+          </Button>
+        </div>
       </div>
 
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
