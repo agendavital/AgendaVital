@@ -28,7 +28,7 @@ services:
     command:
       - sh
       - -c
-      - node docker/create-database.cjs && npx prisma db push && node docker/seed.cjs
+      - node docker/create-database.cjs && npx prisma db push && node docker/seed.cjs && node docker/seed-document-catalog.cjs
     environment:
       DATABASE_URL: sqlserver://database:1433;database=AgendaVital;user=sa;password=${MSSQL_SA_PASSWORD};encrypt=true;trustServerCertificate=true
       DB_SERVER: database
@@ -54,11 +54,32 @@ services:
       DB_USER: sa
       DB_PASSWORD: ${MSSQL_SA_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET en .env.docker}
-      FRONTEND_URL: http://localhost:8080,http://localhost:5173
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080,http://localhost:5173}
       PORT: 3000
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Configura GOOGLE_CLIENT_ID en .env.docker}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-}
+      RECAPTCHA_PROJECT_ID: ${RECAPTCHA_PROJECT_ID:-}
+      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
+      RECAPTCHA_API_KEY: ${RECAPTCHA_API_KEY:-}
+      RECAPTCHA_ALLOWED_HOSTNAMES: ${RECAPTCHA_ALLOWED_HOSTNAMES:-localhost}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-${SMIP_PORT:-587}}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_SECURE: ${SMTP_SECURE:-${SMIP_SECURE:-false}}
+      SMIP_HOST: ${SMIP_HOST:-}
+      SMIP_PORT: ${SMIP_PORT:-587}
+      SMIP_USER: ${SMIP_USER:-}
+      SMIP_PASS: ${SMIP_PASS:-}
+      SMIP_FROM: ${SMIP_FROM:-}
+      SMIP_SECURE: ${SMIP_SECURE:-false}
+      ENABLE_APPOINTMENT_EMAIL_REMINDERS: ${ENABLE_APPOINTMENT_EMAIL_REMINDERS:-false}
     ports:
       - "3000:3000"
+    volumes:
+      - document_storage:/app/storage/documents
     depends_on:
       database-init:
         condition: service_completed_successfully
@@ -79,6 +100,8 @@ services:
       context: ./frontend
       args:
         VITE_API_BASE_URL: /api
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        VITE_RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY:-}
     ports:
       - "8080:80"
     depends_on:
@@ -88,3 +111,4 @@ services:
 
 volumes:
   sqlserver_data:
+  document_storage:

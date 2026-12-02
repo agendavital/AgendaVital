@@ -1,12 +1,12 @@
 # Arquitectura y seguridad de AgendaVital
 
-**Estado del documento:** describe el código revisado el 15 de noviembre de 2026. Distingue los controles implementados de los pendientes; no representa una certificación de seguridad ni sustituye pruebas de despliegue.
+**Estado del documento:** revisión del repositorio al 23 de noviembre de 2026. Distingue funciones implementadas de pendientes; no representa una certificación de seguridad ni sustituye una prueba completa de despliegue.
 
 ## 1. Propósito y alcance
 
 AgendaVital es una aplicación web para gestionar procesos de salud ocupacional. El repositorio contiene un frontend React/Vite, una API NestJS, acceso a SQL Server mediante Prisma y una configuración de ejecución con Docker Compose.
 
-La autenticación y la recuperación de contraseña están implementadas en la API. Las vistas de los módulos de negocio no deben asumirse conectadas a la base de datos solo por existir en el frontend; algunas funcionalidades continúan usando datos de demostración.
+El sistema implementa autenticación por contraseña y Google, permisos por rol y flujos de negocio para candidatos, procesos ocupacionales, solicitudes de examen, citas, clínicas y disponibilidad, personal médico, evaluación ocupacional, perfil del cargo, documentos, auditoría, notificaciones internas, reportes y portal del candidato. Los servicios de negocio usan Prisma para persistir en SQL Server. La compilación y las comprobaciones locales se documentan en la sección 8; no equivalen a validar cada flujo desde una sesión real.
 
 ## 2. Arquitectura actual
 
@@ -18,7 +18,7 @@ El sistema corresponde al modelo **cliente-servidor organizado en tres capas ló
 | Aplicación y lógica de negocio (servidor) | API NestJS, organizada en controladores y servicios. | Recibir solicitudes `/api`, aplicar autenticación/autorización y ejecutar las operaciones de la aplicación. |
 | Datos | SQL Server, accedido desde NestJS mediante Prisma Client y el adaptador MSSQL. | Guardar y consultar la información persistente. |
 
-NestJS accede a SQL Server mediante `PrismaService`, que utiliza Prisma Client y el adaptador MSSQL. En el código revisado, `AuthService` consume este servicio para las operaciones de autenticación.
+NestJS accede a SQL Server mediante `PrismaService`, que utiliza Prisma Client y el adaptador MSSQL. Los servicios de los módulos consumen el mismo servicio para leer y guardar los registros de negocio.
 
 En Docker Compose, estas responsabilidades se despliegan principalmente como tres servicios: `frontend`, `backend` y `database`. El servicio puntual `database-init` prepara el esquema y los datos iniciales; no es una capa adicional de la aplicación.
 
@@ -38,7 +38,8 @@ flowchart LR
     DBM -->|Adaptador MSSQL| SQL
     AU --> G[Google Identity Services]
     AU --> RC[reCAPTCHA Enterprise]
-    AU --> SMTP[Servidor SMTP]
+      AU --> R[Resend Email API]
+      AU --> SMTP[SMTP para recordatorios]
 ```
 
 ### Componentes principales
@@ -46,12 +47,15 @@ flowchart LR
 | Componente | Responsabilidad | Código de referencia |
 |---|---|---|
 | Frontend | Formularios de acceso y recuperación, navegación, estado de sesión y llamadas HTTP. | `frontend/src/pages/`, `frontend/src/services/`, `frontend/src/features/auth/` |
-| API | Prefijo `/api`, configuración de CORS y módulos de aplicación. | `backend/src/main.ts`, `backend/src/app.module.ts` |
+| API | Prefijo `/api`, configuración de CORS, validación de DTOs y módulos de aplicación. | `backend/src/main.ts`, `backend/src/app.module.ts` |
 | Autenticación | Login local y Google, reCAPTCHA, recuperación de contraseña y creación de JWT. | `backend/src/auth/auth.controller.ts`, `backend/src/auth/auth.service.ts` |
-| Persistencia | Prisma conecta la API a SQL Server usando el adaptador MSSQL y las variables `DB_*`. | `backend/src/database/prisma/`, `backend/prisma/schema.prisma` |
+| Módulos de negocio | Candidatos y procesos; solicitudes y citas; clínicas, horarios y médicos; evaluaciones; documentos; auditoría; reportes; notificaciones; portal del candidato y control de acceso. | `backend/src/modules/`, `frontend/src/pages/` |
+| Persistencia | Prisma conecta los módulos de la API a SQL Server usando el adaptador MSSQL y las variables `DB_*`. | `backend/src/database/prisma/`, `backend/prisma/schema.prisma` |
 | Ejecución Docker | SQL Server, inicialización/seed, API y frontend servido por Nginx. | `compose.yaml`, `backend/Dockerfile`, `frontend/Dockerfile` |
 
-El backend está separado actualmente en los módulos de autenticación y persistencia. No se debe presentar como terminada una API de negocio para cada módulo del panel sin verificar sus endpoints y conexión real.
+El flujo de citas permite programar solicitudes con horarios futuros y cancelar citas futuras desde administración, RR. HH. o clínica. La cancelación registra fecha y motivo, cierra la solicitud vinculada, libera el horario y anula el recordatorio pendiente dentro de una transacción; el candidato recibe además una notificación interna. Desde la hora de inicio programada, una cuenta de clínica puede confirmar la asistencia, incluso si registra el dato después de terminar la cita; el servidor valida el rol y la clínica asociada, y evita confirmaciones duplicadas. La evaluación solo ofrece citas con asistencia confirmada. Para volver a solicitar un examen cancelado, se crea una solicitud nueva.
+
+Los módulos no cubren todavía todas las tareas administrativas posibles. La administración de cuentas permite crear y consultar cuentas de RR. HH. y clínicas, y activar o desactivar esas cuentas. Candidatos y profesionales se aprovisionan desde sus flujos específicos; no existe un panel CRUD genérico para ellos.
 
 ## 3. Endpoints de autenticación
 
@@ -89,11 +93,11 @@ El flujo no crea usuarios ni roles automáticamente. El reCAPTCHA está conectad
 ### Recuperación de contraseña
 
 1. La API responde con un mensaje genérico para no revelar si un correo está registrado.
-2. Para una cuenta activa, genera un token aleatorio, almacena su hash SHA-256 y envía un enlace por SMTP.
+2. Para una cuenta activa, genera un token aleatorio, almacena su hash SHA-256 y envía un enlace mediante la API de Resend. Este mismo flujo se usa para activar cuentas creadas por administración.
 3. El token vence en 15 minutos y los anteriores pendientes del usuario se marcan como usados.
 4. Al restablecer, la API verifica vigencia y uso, actualiza la contraseña con bcrypt y marca el token como usado dentro de una transacción.
 
-Si el envío SMTP falla, la API registra información técnica limitada en la consola, invalida el token generado y conserva una respuesta genérica para el usuario.
+Si el envío por Resend falla, la API registra el estado HTTP o un error de red sin exponer la clave API, invalida el token generado y conserva una respuesta genérica para el usuario.
 
 ## 5. Controles implementados
 
@@ -116,9 +120,13 @@ Estos puntos no deben describirse como funciones ya completadas:
 
 - **Renovación de sesión:** el JWT dura una hora y no se encontró un flujo de refresh token.
 - **Límites distribuidos:** el throttler usa el almacenamiento predeterminado del proceso, no un contador compartido entre réplicas.
-- **API de negocio:** verificar cada módulo antes de afirmar que sus operaciones persisten en SQL Server; las pantallas frontend pueden conservar datos simulados.
-- **Configuración Docker de servicios externos:** `compose.yaml` no pasa actualmente al backend las variables de reCAPTCHA ni las de SMTP. El build del frontend tampoco recibe `VITE_GOOGLE_CLIENT_ID` ni `VITE_RECAPTCHA_SITE_KEY`. Por tanto, no debe asumirse que esos flujos están configurados en Docker aunque funcionen localmente.
-- **Nombres SMTP:** `AuthService` busca variables `SMIP_HOST`, `SMIP_PORT`, `SMIP_USER`, `SMIP_PASS`, `SMIP_FROM` y `SMIP_SECURE`. El prefijo aparece escrito `SMIP`; debe confirmarse antes de documentar un ejemplo de configuración definitivo.
+- **Administración de cuentas:** el panel de permisos permite crear, consultar, activar y desactivar cuentas de RR. HH. vinculadas a empresas y cuentas de clínica vinculadas a clínicas. Candidatos y médicos se crean desde sus flujos específicos; no hay edición general de nombre, correo u organización.
+- **Revocación de sesión:** cada solicitud autenticada vuelve a comprobar en SQL Server que la cuenta siga activa; desactivar la cuenta bloquea de inmediato las sesiones existentes. Esto agrega una consulta de usuario a cada solicitud protegida.
+- **Recordatorios automáticos por correo:** al agendar se crea un recordatorio para el candidato, programado 24 horas antes o inmediatamente si la cita ocurre antes. Un trabajador del backend procesa la cola, registra intentos y reintenta hasta tres veces. Requiere SMTP válido y `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`; la entrega real no se verificó en esta revisión.
+- **Activación por correo:** el alta de candidatos, profesionales y cuentas administradas intenta enviar un enlace para definir contraseña. El resultado informa si falla el envío; requiere `RESEND_API_KEY`, un remitente autorizado en `RESEND_FROM` y conexión saliente a Resend.
+- **Proveedores externos:** Compose transmite la configuración de reCAPTCHA, Resend y SMTP al backend, y las claves públicas de reCAPTCHA y Google al build del frontend. El archivo de ejemplo contiene marcadores; se necesitan credenciales válidas. SMTP sigue siendo el proveedor de recordatorios de citas. La entrega de correo requiere configuración real y no se confirma con solo compilar.
+- **Pruebas autenticadas de extremo a extremo:** no se completó en esta revisión un recorrido con sesión real por cada rol y sus operaciones de creación, aprobación, programación y evaluación.
+- **IA y lista inferida de medicamentos:** fuera del alcance acordado para esta versión; no se usa IA para emitir indicaciones médicas.
 - **Ejemplos de entorno:** los archivos `.env.example` contienen nombres y marcadores ficticios, no credenciales listas para usar. Cada entorno debe configurar sus valores privados localmente.
 
 ## 7. Variables de entorno
@@ -135,13 +143,19 @@ Los nombres se listan para orientar la configuración; no se escriben aquí valo
 | `VITE_RECAPTCHA_SITE_KEY` | Renderizado del checkbox en el frontend. | `frontend/src/components/forms/RecatchaCheckbox.jsx` |
 | `VITE_GOOGLE_CLIENT_ID` | Inicialización de Google Identity Services. | `frontend/src/pages/LoginPage.jsx` |
 | `VITE_API_BASE_URL` | Dirección base de la API. | `frontend/src/services/apiClient.js` |
-| `SMIP_HOST`, `SMIP_PORT`, `SMIP_USER`, `SMIP_PASS`, `SMIP_FROM`, `SMIP_SECURE` | Envío de correo de recuperación según los nombres que espera hoy el servicio. | `backend/src/auth/auth.service.ts` |
+| `RESEND_API_KEY`, `RESEND_FROM` | Enlaces para activar cuentas y restablecer contraseñas. | `backend/src/common/resend-config.ts`, `backend/src/auth/auth.service.ts` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | Recordatorios automáticos de citas; se conserva `SMIP_*` como alias heredado. | `backend/src/common/smtp-config.ts`, `backend/src/modules/notificaciones/services/notificaciones.service.ts` |
+| `ENABLE_APPOINTMENT_EMAIL_REMINDERS` | Activa el trabajador que procesa los recordatorios de cita por correo. | `backend/src/modules/notificaciones/services/notificaciones.service.ts` |
 
-La configuración de Docker debe revisarse por separado: las variables del backend local no se transmiten automáticamente a los contenedores.
+`compose.yaml` transmite las variables requeridas al servicio que las consume. Los valores locales de `backend/.env` no se copian automáticamente a Docker: para ese modo de ejecución se configura `.env.docker` a partir de `.env.docker.example`.
 
 ## 8. Evidencia y verificación
 
-La documentación se contrastó con los archivos de referencia indicados en cada sección. La inspección manual de una respuesta del backend mostró las cabeceras de Helmet, incluidas `Cross-Origin-Resource-Policy: same-origin`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` y `X-Frame-Options: SAMEORIGIN`. El usuario confirmó que, después de activar Helmet, funcionan el inicio de sesión con correo y reCAPTCHA y el inicio con Google. La compilación del frontend no pudo iniciarse en una revisión previa porque el entorno rechazó la creación del proceso de esbuild (`spawn EPERM`). No se ejecutaron pruebas automatizadas ni pruebas de despliegue. La respuesta `403` de CSRF no se verificó de extremo a extremo porque el backend todavía no expone una ruta de escritura de negocio protegida por sesión.
+En la revisión del 23 de noviembre de 2026, compilaron correctamente backend y frontend; ESLint pasó en el frontend y en los archivos de backend revisados. `docker compose config --quiet` validó el Compose y `FRONTEND_URL` resolvió tanto el valor local como un dominio externo de prueba. Las diez suites unitarias del backend pasaron (37 pruebas), incluidas reglas de evaluación, confirmación de asistencia, permisos por rol, aislamiento de documentos, alcance de reportes, cancelación transaccional de citas y lectura de configuración SMTP estándar/heredada. El seed idempotente de tipos y estados de documentos se ejecutó correctamente contra SQL Server local; el catálogo local también contiene los estados CANCELADA para citas y solicitudes. El frontend y la ruta base de la API respondieron HTTP 200; una ruta protegida sin cookie respondió HTTP 401. Llamadas de solo lectura a los servicios compilados con Prisma confirmaron en SQL Server local: 1 proceso, 2 solicitudes, 1 cita, 3 tipos de examen, 3 tipos de documento, 3 conceptos y 1 solicitud pendiente de programación. La lista de evaluación ahora excluye citas cuya asistencia no ha confirmado la clínica. No hay perfil del cargo confirmado ni evaluación registrada; tampoco hay documentos cargados ni clínicas con horarios futuros disponibles. La cancelación y la confirmación de asistencia se validaron con pruebas unitarias; la confirmación también se puede hacer desde el inicio programado en citas históricas para evitar que un olvido operativo impida su evaluación. El resumen de reportes devolvió métricas para esa base. SMTP pasó `transporter.verify()` (conexión y autenticación); no se envió correo. Las variables de proveedores están presentes en los `.env` locales y la clave pública de reCAPTCHA coincide entre backend y frontend. `.env.docker` aún no tiene configuradas las credenciales de proveedores.
+
+No se completó un recorrido autenticado desde la interfaz por cada rol. Google y reCAPTCHA no se probaron con credenciales/tokens reales; la entrega de correos y los recordatorios tampoco se probaron enviando mensajes. La automatización de Edge no estuvo disponible en esta revisión.
+
+La plantilla `.env.docker.example` usa marcadores explícitos para la contraseña de SQL Server, el secreto JWT y la cuenta inicial; no se deben reutilizar como credenciales. `FRONTEND_URL` es configurable: se validó en Compose tanto el valor local predeterminado como una URL externa de ejemplo, sin iniciar ni modificar contenedores.
 
 Para una entrega verificable, adjuntar evidencia separada de:
 

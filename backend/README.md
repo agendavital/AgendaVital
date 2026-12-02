@@ -12,6 +12,8 @@ Para crear `backend/.env`, copia `backend/.env.example` y reemplaza los marcador
 
 La base de datos de desarrollo puede levantarse desde la raíz del repositorio con Docker Compose. Sigue el inicio rápido del README principal. Para iniciar solamente la base de datos y su inicialización, ejecuta `docker compose --env-file .env.docker up -d database database-init`.
 
+Para una base local ya creada, prepara los tipos y estados de documentos con `npm run seed:documents` desde `backend/`. El comando requiere las variables `DB_*` de `.env` y es idempotente. En desarrollo local, los archivos se almacenan fuera de `src/` en `backend/storage/documents`; en Docker, el servicio `backend` usa el volumen persistente `document_storage` en `/app/storage/documents`. La API solo admite PDF, PNG y JPG de hasta 10 MB, y aplica autorización por proceso al descargar.
+
 ## Variables de entorno
 
 `backend/.env.example` muestra nombres y marcadores ficticios. La aplicación actualmente consume:
@@ -22,9 +24,10 @@ La base de datos de desarrollo puede levantarse desde la raíz del repositorio c
 - `FRONTEND_URL`: orígenes permitidos por CORS y base del enlace de recuperación.
 - `GOOGLE_CLIENT_ID`: Client ID OAuth esperado al verificar el login de Google.
 - `RECAPTCHA_PROJECT_ID`, `RECAPTCHA_SITE_KEY`, `RECAPTCHA_API_KEY`, `RECAPTCHA_ALLOWED_HOSTNAMES`: verificación de reCAPTCHA Enterprise.
-- `SMIP_HOST`, `SMIP_PORT`, `SMIP_USER`, `SMIP_PASS`, `SMIP_FROM`, `SMIP_SECURE`: configuración SMTP según los nombres que espera hoy `AuthService`.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE`: configuración estándar del proveedor de correo para recuperación y recordatorios.
+- `ENABLE_APPOINTMENT_EMAIL_REMINDERS`: define `true` para activar recordatorios de citas por correo. El trabajador revisa la cola cada minuto, registra intentos y termina tras tres fallos.
 
-El prefijo `SMIP_` está escrito así en el código actual. No lo cambies solo en el `.env`: el nombre del código y el de la variable deben coincidir. Docker Compose aún no entrega al backend las variables de reCAPTCHA ni SMTP.
+El sistema conserva compatibilidad temporal con el prefijo anterior `SMIP_`; si se configuran ambos, se prefieren las variables estándar `SMTP_*`. Docker Compose pasa ambas formas al backend. Para que funcione el inicio de sesión con contraseña, configura valores reales de reCAPTCHA tanto en frontend como en backend; para recuperar contraseñas y enviar recordatorios, configura un proveedor SMTP. Los recordatorios se mantienen desactivados hasta que `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`.
 
 ## Instalar y ejecutar en desarrollo
 

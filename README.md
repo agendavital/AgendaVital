@@ -14,7 +14,7 @@ Consulta los README de `frontend/` y `backend/` para instrucciones propias de ca
 
 ## Ejecutar el proyecto con Docker
 
-1. Copia `.env.docker.example` como `.env.docker` y configura localmente `MSSQL_SA_PASSWORD`, `ADMIN_PASSWORD`, `JWT_SECRET` y `GOOGLE_CLIENT_ID`. Puedes definir `ADMIN_EMAIL`; si no, Compose usa el correo de demostración indicado en su configuración.
+1. Copia `.env.docker.example` como `.env.docker` y configura `MSSQL_SA_PASSWORD`, `ADMIN_PASSWORD` y `JWT_SECRET`. Para iniciar sesión con contraseña también debes completar las cuatro variables `RECAPTCHA_*` con credenciales válidas de Google reCAPTCHA Enterprise. `GOOGLE_CLIENT_ID` habilita el acceso con Google. `RESEND_API_KEY` y `RESEND_FROM` configuran los enlaces de activación y recuperación de cuenta. SMTP (`SMTP_*`) se usa para recordatorios de citas cuando `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`. Puedes definir `ADMIN_EMAIL`; si no, Compose usa el correo de demostración indicado en su configuración.
 2. Desde la raíz del repositorio, ejecuta:
 
    ```bash
@@ -25,4 +25,4 @@ Consulta los README de `frontend/` y `backend/` para instrucciones propias de ca
 
 `.env.docker` está excluido de Git. No lo subas ni compartas sus valores.
 
-La configuración actual de Compose inicia los servicios, pero todavía no pasa al frontend y backend todos los valores necesarios para reCAPTCHA y Google. Consulta [arquitectura y seguridad](docs/arquitectura-y-seguridad.md) antes de considerar esos accesos configurados en Docker.
+Compose pasa las credenciales de reCAPTCHA, Resend y SMTP al backend, y las claves públicas de reCAPTCHA y Google al frontend. Esos proveedores siguen necesitando credenciales reales; las cadenas de ejemplo de `.env.docker.example` no sirven para autenticar usuarios ni enviar correo.

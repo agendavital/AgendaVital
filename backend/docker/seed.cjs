@@ -22,11 +22,15 @@ const examTypes = [
   ['EGRESO', 'Egreso'],
 ];
 
-const examRequestStates = [['SOLICITADA', 'Solicitada']];
+const examRequestStates = [
+  ['SOLICITADA', 'Solicitada'],
+  ['CANCELADA', 'Cancelada'],
+];
 
 const appointmentStates = [
   ['PROGRAMADA', 'Programada'],
   ['REALIZADA', 'Realizada'],
+  ['CANCELADA', 'Cancelada'],
 ];
 
 const occupationalConcepts = [
