@@ -1,9 +1,15 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import { hash } from 'bcryptjs';
+import { AuthService } from '../../../auth/auth.service';
 import { PrismaService } from '../../../database/prisma/prisma.service';
+import { CreateManagedAccountDto } from '../dto/create-managed-account.dto';
 
 const ADMIN_ONLY_PERMISSIONS = [
   'access-control:manage',
@@ -22,7 +28,204 @@ const ROLE_PERMISSION_POLICIES: Record<string, string[]> = {
 
 @Injectable()
 export class AccessControlService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+  ) {}
+
+  async getAccountOptions() {
+    const [companies, clinics] = await Promise.all([
+      this.prisma.empresa.findMany({
+        where: { Activa: true },
+        orderBy: { RazonSocial: 'asc' },
+        select: { EmpresaId: true, RazonSocial: true },
+      }),
+      this.prisma.clinica.findMany({
+        where: { Activa: true },
+        orderBy: [{ Ciudad: 'asc' }, { Nombre: 'asc' }],
+        select: { ClinicaId: true, Nombre: true, Ciudad: true },
+      }),
+    ]);
+    return {
+      companies: companies.map((company) => ({
+        id: company.EmpresaId,
+        name: company.RazonSocial,
+      })),
+      clinics: clinics.map((clinic) => ({
+        id: clinic.ClinicaId,
+        name: clinic.Nombre,
+        city: clinic.Ciudad,
+      })),
+    };
+  }
+
+  async findManagedAccounts() {
+    const accounts = await this.prisma.usuario.findMany({
+      where: {
+        UsuarioRol: {
+          some: {
+            Rol: { Codigo: { in: ['RRHH', 'HR', 'CLINICA', 'CLINIC'] } },
+          },
+        },
+      },
+      orderBy: [{ Apellidos: 'asc' }, { Nombres: 'asc' }],
+      select: {
+        UsuarioId: true,
+        Nombres: true,
+        Apellidos: true,
+        Correo: true,
+        Activo: true,
+        Empresa: { select: { RazonSocial: true } },
+        Clinica: { select: { Nombre: true } },
+        UsuarioRol: {
+          select: { Rol: { select: { Codigo: true, Nombre: true } } },
+        },
+      },
+    });
+    return accounts.map((account) => ({
+      id: account.UsuarioId,
+      name: `${account.Nombres} ${account.Apellidos}`.trim(),
+      email: account.Correo,
+      active: account.Activo,
+      roles: account.UsuarioRol.map(({ Rol }) => Rol.Nombre),
+      organization:
+        account.Empresa?.RazonSocial ??
+        account.Clinica?.Nombre ??
+        'Sin asignar',
+    }));
+  }
+
+  async createManagedAccount(input: CreateManagedAccountDto) {
+    const email = input.correo.trim().toLowerCase();
+    const existingUser = await this.prisma.usuario.findUnique({
+      where: { Correo: email },
+      select: { UsuarioId: true },
+    });
+    if (existingUser) {
+      throw new ConflictException('Ya existe una cuenta con ese correo.');
+    }
+
+    let organizationId: number;
+    let roleCode: string[];
+    let data: { EmpresaId?: number; ClinicaId?: number };
+    if (input.rol === 'HR') {
+      if (!input.empresaId || input.clinicaId) {
+        throw new BadRequestException(
+          'Selecciona una empresa para la cuenta de RR. HH.',
+        );
+      }
+      const company = await this.prisma.empresa.findFirst({
+        where: { EmpresaId: input.empresaId, Activa: true },
+        select: { EmpresaId: true },
+      });
+      if (!company)
+        throw new NotFoundException('No se encontró una empresa activa.');
+      organizationId = company.EmpresaId;
+      roleCode = ['RRHH', 'HR'];
+      data = { EmpresaId: organizationId };
+    } else {
+      if (!input.clinicaId || input.empresaId) {
+        throw new BadRequestException(
+          'Selecciona una clínica para la cuenta clínica.',
+        );
+      }
+      const clinic = await this.prisma.clinica.findFirst({
+        where: { ClinicaId: input.clinicaId, Activa: true },
+        select: { ClinicaId: true },
+      });
+      if (!clinic)
+        throw new NotFoundException('No se encontró una clínica activa.');
+      organizationId = clinic.ClinicaId;
+      roleCode = ['CLINICA', 'CLINIC'];
+      data = { ClinicaId: organizationId };
+    }
+
+    const role = await this.prisma.rol.findFirst({
+      where: { Codigo: { in: roleCode } },
+      orderBy: { RolId: 'asc' },
+      select: { RolId: true },
+    });
+    if (!role) {
+      throw new InternalServerErrorException(
+        'No está configurado el rol solicitado.',
+      );
+    }
+
+    const passwordHash = await hash(randomBytes(32).toString('hex'), 12);
+    try {
+      await this.prisma.$transaction(async (transaction) => {
+        const user = await transaction.usuario.create({
+          data: {
+            ...data,
+            Correo: email,
+            HashContrasena: passwordHash,
+            Nombres: input.nombres.trim(),
+            Apellidos: input.apellidos.trim(),
+          },
+          select: { UsuarioId: true },
+        });
+        await transaction.usuarioRol.create({
+          data: { UsuarioId: user.UsuarioId, RolId: role.RolId },
+        });
+      });
+    } catch (error) {
+      if (this.getPrismaCode(error) === 'P2002') {
+        throw new ConflictException('Ya existe una cuenta con esos datos.');
+      }
+      throw error;
+    }
+
+    let activationEmailSent = true;
+    try {
+      await this.authService.requestPasswordRecovery(
+        { email },
+        { throwOnDeliveryFailure: true },
+      );
+    } catch {
+      activationEmailSent = false;
+    }
+    return {
+      message: 'La cuenta quedó creada.',
+      activationEmailSent,
+    };
+  }
+
+  async updateManagedAccountStatus(userId: number, active: boolean) {
+    const account = await this.prisma.usuario.findFirst({
+      where: {
+        UsuarioId: userId,
+        UsuarioRol: {
+          some: {
+            Rol: { Codigo: { in: ['RRHH', 'HR', 'CLINICA', 'CLINIC'] } },
+          },
+        },
+      },
+      select: { UsuarioId: true, Activo: true },
+    });
+    if (!account) {
+      throw new NotFoundException('No se encontró la cuenta administrable.');
+    }
+
+    if (account.Activo !== active) {
+      await this.prisma.usuario.update({
+        where: { UsuarioId: account.UsuarioId },
+        data: { Activo: active },
+      });
+    }
+
+    return {
+      userId: account.UsuarioId,
+      active,
+      message: active ? 'Cuenta activada.' : 'Cuenta desactivada.',
+    };
+  }
+
+  private getPrismaCode(error: unknown): string | undefined {
+    if (typeof error !== 'object' || error === null || !('code' in error)) {
+      return undefined;
+    }
+    return typeof error.code === 'string' ? error.code : undefined;
+  }
 
   async getRoleMatrix() {
     const [roles, permissions] = await Promise.all([

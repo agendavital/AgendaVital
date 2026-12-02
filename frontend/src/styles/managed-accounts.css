@@ -1,0 +1,62 @@
+.managed-accounts {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.managed-accounts__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.managed-accounts__heading h2 {
+  margin: 0 0 0.4rem;
+  color: var(--color-navy, #12304a);
+}
+
+.managed-accounts__heading p:not(.eyebrow) {
+  margin: 0;
+  color: #52657a;
+}
+
+.managed-accounts__count {
+  flex: 0 0 auto;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: #e7f7f0;
+  color: #08744f;
+  font-weight: 700;
+}
+
+.managed-accounts__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.managed-accounts__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.managed-accounts__status {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 700px) {
+  .managed-accounts__heading {
+    flex-direction: column;
+  }
+
+  .managed-accounts__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .managed-accounts__actions .button {
+    width: 100%;
+  }
+}

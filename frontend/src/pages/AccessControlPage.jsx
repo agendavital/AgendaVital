@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import ManagedAccountsPanel from '../components/access-control/ManagedAccountsPanel';
 import { restoreSession } from '../features/auth/authSlice';
 import {
   getRoleAccessMatrix,
@@ -148,6 +149,8 @@ export default function AccessControlPage() {
       {error ? <p className="alert alert-error" role="alert">{error}</p> : null}
       {success ? <p className="alert alert-success" role="status">{success}</p> : null}
       {isLoading ? <p role="status">Cargando perfiles y permisos…</p> : null}
+
+      {!isLoading ? <ManagedAccountsPanel /> : null}
 
       {!isLoading ? (
         <div className="access-control-page__roles">
