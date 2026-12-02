@@ -135,7 +135,10 @@ export class MedicosService {
 
     let activationEmailSent = true;
     try {
-      await this.authService.requestPasswordRecovery({ email });
+      await this.authService.requestPasswordRecovery(
+        { email },
+        { throwOnDeliveryFailure: true },
+      );
     } catch {
       activationEmailSent = false;
     }

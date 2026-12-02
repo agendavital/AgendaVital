@@ -103,7 +103,15 @@ export class CandidatesService {
       throw error;
     }
 
-    await this.authService.requestPasswordRecovery({ email });
+    let activationEmailSent = true;
+    try {
+      await this.authService.requestPasswordRecovery(
+        { email },
+        { throwOnDeliveryFailure: true },
+      );
+    } catch {
+      activationEmailSent = false;
+    }
 
     return {
       id: candidateId,
@@ -114,6 +122,7 @@ export class CandidatesService {
       company: null,
       status: null,
       concept: null,
+      activationEmailSent,
     };
   }
 

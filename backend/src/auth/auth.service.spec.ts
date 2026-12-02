@@ -59,7 +59,7 @@ describe('AuthService', () => {
       Nombres: 'Ana',
       Apellidos: 'Torres',
       Activo: true,
-      UsuarioRol: [{ Rol: { Codigo: 'ADMINISTRADOR' } }],
+      UsuarioRol: [{ Rol: { Codigo: 'ADMINISTRADOR', RolPermiso: [] } }],
     });
     prisma.usuario.update.mockResolvedValue({});
 
@@ -74,6 +74,7 @@ describe('AuthService', () => {
       name: 'Ana Torres',
       email: 'admin@agendavital.com',
       role: 'ADMIN',
+      permissions: [],
     });
     expect(session.token.split('.')).toHaveLength(3);
 
@@ -89,7 +90,11 @@ describe('AuthService', () => {
       switchToHttp: () => ({ getRequest: () => request }),
     } as unknown as ExecutionContext;
 
-    expect(new JwtAuthGuard().canActivate(context)).toBe(true);
+    expect(
+      await new JwtAuthGuard(prisma as unknown as PrismaService).canActivate(
+        context,
+      ),
+    ).toBe(true);
     expect(request.user).toMatchObject({ sub: 7, role: 'ADMIN' });
     expect(prisma.usuario.update).toHaveBeenCalledTimes(1);
     const updateCall = prisma.usuario.update.mock.calls[0]?.[0];
@@ -105,7 +110,7 @@ describe('AuthService', () => {
       Nombres: 'Ana',
       Apellidos: 'Torres',
       Activo: true,
-      UsuarioRol: [{ Rol: { Codigo: 'ADMIN' } }],
+      UsuarioRol: [{ Rol: { Codigo: 'ADMIN', RolPermiso: [] } }],
     });
 
     await expect(

@@ -2,14 +2,15 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { compare, hash } from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import { PrismaService } from '../database/prisma/prisma.service';
-import * as nodemailer from 'nodemailer';
 import { buildPasswordRecoveryEmail } from './templates/password-recovery.template';
+import { getResendConfig } from '../common/resend-config';
 
 const SESSION_DURATION_SECONDS = 60 * 60;
 
@@ -65,6 +66,8 @@ type UsuarioConRoles = {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(private readonly prisma: PrismaService) {}
   private readonly googleClient = new OAuth2Client();
 
@@ -118,7 +121,10 @@ export class AuthService {
         audience: clientId,
       });
       payload = ticket.getPayload();
-    } catch {
+    } catch (error) {
+      this.logger.warn(
+        `Google ID token verification failed: ${this.classifyGoogleVerificationError(error)}`,
+      );
       throw new UnauthorizedException('La credencial de Google no es valida.');
     }
 
@@ -176,28 +182,20 @@ export class AuthService {
     return { user: this.toSessionUser(usuario) };
   }
 
-  async requestPasswordRecovery(input: RecoveryInput) {
+  async requestPasswordRecovery(
+    input: RecoveryInput,
+    options: { throwOnDeliveryFailure?: boolean } = {},
+  ) {
     const email = this.readEmail(input.email);
     const genericResponse = {
       message:
         'Si el correo existe, recibira instrucciones para recuperar la contraseña',
     };
 
-    const host = process.env.SMIP_HOST;
-    const port = Number(process.env.SMIP_PORT);
-    const user = process.env.SMIP_USER;
-    const pass = process.env.SMIP_PASS;
-    const from = process.env.SMIP_FROM;
+    const resend = getResendConfig();
     const frontendUrl = process.env.FRONTEND_URL;
 
-    if (
-      !host ||
-      !Number.isInteger(port) ||
-      !user ||
-      !pass ||
-      !from ||
-      !frontendUrl
-    ) {
+    if (!resend.configured || !frontendUrl) {
       throw new InternalServerErrorException(
         'La configuración del correo de recuperación está incompleta.',
       );
@@ -244,45 +242,46 @@ export class AuthService {
     const enlace = new URL('/reset-password', emailBaseUrl);
     enlace.searchParams.set('token', token);
     const recoveryUrl = enlace.toString();
-    const logoUrl = new URL('/icono_AgendaVital.svg', emailBaseUrl).toString();
     const emailContent = buildPasswordRecoveryEmail({
       name: usuario.Nombres,
       recoveryUrl,
-      logoUrl,
     });
 
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: process.env.SMIP_SECURE === 'true',
-      auth: { user, pass },
-    });
-
+    let resendStatus: number | undefined;
     try {
-      await transporter.sendMail({
-        from,
-        to: usuario.Correo,
-        subject: 'AgendaVital | Recupera el acceso a tu cuenta',
-        ...emailContent,
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resend.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: resend.from,
+          to: [usuario.Correo],
+          subject: 'AgendaVital | Recupera el acceso a tu cuenta',
+          ...emailContent,
+        }),
       });
-    } catch (error) {
+
+      resendStatus = response.status;
+      if (!response.ok) {
+        throw new Error('Resend rejected the email request');
+      }
+    } catch {
       await this.prisma.tokenRecuperacion.updateMany({
         where: { TokenHash: tokenHash, UsadoEn: null },
         data: { UsadoEn: new Date() },
       });
 
-      const smtpError = error as {
-        code?: unknown;
-        responseCode?: unknown;
-        command?: unknown;
-      };
+      this.logger.error(
+        `[PasswordRecovery Resend] ${resendStatus ? `HTTP ${resendStatus}` : 'network error'}`,
+      );
 
-      console.error('[PasswordRecovery SMTP]', {
-        name: error instanceof Error ? error.name : 'unknownError',
-        code: smtpError.code,
-        responseCode: smtpError.responseCode,
-        command: smtpError.command,
-      });
+      if (options.throwOnDeliveryFailure) {
+        throw new InternalServerErrorException(
+          'No se pudo entregar el correo para definir la contraseña.',
+        );
+      }
     }
 
     return genericResponse;
@@ -455,6 +454,23 @@ export class AuthService {
     }
 
     return value.trim();
+  }
+
+  private classifyGoogleVerificationError(error: unknown) {
+    const message = error instanceof Error ? error.message.toLowerCase() : '';
+    if (message.includes('audience') || message.includes('recipient')) {
+      return 'client_id_or_audience_mismatch';
+    }
+    if (
+      message.includes('expired') ||
+      message.includes('used too early') ||
+      message.includes('used too late')
+    ) {
+      return 'token_time_invalid';
+    }
+    if (message.includes('signature')) return 'signature_invalid';
+    if (message.includes('issuer')) return 'issuer_invalid';
+    return 'token_rejected';
   }
 
   private async createSession(usuario: UsuarioConRoles) {

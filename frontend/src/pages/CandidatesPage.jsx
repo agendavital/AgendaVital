@@ -55,9 +55,11 @@ export default function CandidatesPage() {
         </p>
       ) : null}
 
-      {createSuccess ? (
-        <p className="alert alert-success" role="status">
-          Candidato creado correctamente.
+      {createSuccess !== null ? (
+        <p className={`alert ${createSuccess ? "alert-success" : "alert-warning"}`} role="status">
+          {createSuccess
+            ? "Candidato creado. Se envió el enlace para configurar su contraseña."
+            : "Candidato creado, pero no se pudo enviar el enlace de activación. Revisa la configuración de Resend y luego solicita la recuperación de contraseña para reenviarlo."}
         </p>
       ) : null}
 

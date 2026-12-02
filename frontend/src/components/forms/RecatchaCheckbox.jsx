@@ -7,7 +7,9 @@ export default function RecaptchaCheckbox({ onToken }) {
     const widgetIdRef = useRef(null);
     const onTokenRef = useRef(onToken);
 
-    onTokenRef.current = onToken;
+    useEffect(() => {
+        onTokenRef.current = onToken;
+    }, [onToken]);
 
     useEffect(() => {
         if (!siteKey || !containerRef.current) return undefined;

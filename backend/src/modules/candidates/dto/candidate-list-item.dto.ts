@@ -7,4 +7,5 @@ export class CandidateListItemDto {
   company!: string | null;
   status!: string | null;
   concept!: string | null;
+  activationEmailSent?: boolean;
 }

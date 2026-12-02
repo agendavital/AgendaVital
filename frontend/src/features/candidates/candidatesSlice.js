@@ -35,7 +35,7 @@ const initialState = {
   error: null,
   creating: false,
   createError: null,
-  createSuccess: false
+  createSuccess: null
 };
 
 const candidatesSlice = createSlice({
@@ -59,11 +59,11 @@ const candidatesSlice = createSlice({
       .addCase(registerCandidate.pending, (state) => {
         state.creating = true;
         state.createError = null;
-        state.createSuccess = false;
+        state.createSuccess = null;
       })
       .addCase(registerCandidate.fulfilled, (state, action) => {
         state.creating = false;
-        state.createSuccess = true;
+        state.createSuccess = Boolean(action.payload.activationEmailSent);
         state.items.unshift(action.payload);
       })
       .addCase(registerCandidate.rejected, (state, action) => {

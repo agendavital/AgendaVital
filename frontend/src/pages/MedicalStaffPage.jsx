@@ -61,23 +61,29 @@ export default function MedicalStaffPage() {
     setError("");
     setSuccess("");
     setIsSaving(true);
+    let created;
     try {
-      const created = await createMedicalStaffMember({
+      created = await createMedicalStaffMember({
         ...form,
         clinicaId: Number(form.clinicaId),
         especialidad: form.especialidad || undefined,
       });
-      setForm(emptyForm);
-      setSuccess(
-        created.activationEmailSent
-          ? "Perfil registrado. Se envió al profesional el enlace para configurar su contraseña."
-          : "Perfil registrado, pero no se pudo enviar el enlace de activación. Revisa la configuración de correo antes de que inicie sesión.",
-      );
-      await refresh();
     } catch (createError) {
       setError(createError.message ?? "No se pudo registrar al profesional.");
+      return;
     } finally {
       setIsSaving(false);
+    }
+    setForm(emptyForm);
+    setSuccess(
+      created.activationEmailSent
+        ? "Perfil registrado. Se envió al profesional el enlace para configurar su contraseña."
+        : "Perfil registrado, pero no se pudo enviar el enlace de activación. Revisa la configuración de correo antes de que inicie sesión.",
+    );
+    try {
+      await refresh();
+    } catch {
+      setError("El perfil se registró, pero no se pudo actualizar la lista. Recarga la página para verlo.");
     }
   }
 

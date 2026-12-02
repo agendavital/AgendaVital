@@ -1,7 +1,6 @@
 type PasswordRecoveryEmailInput = {
   name: string;
   recoveryUrl: string;
-  logoUrl: string;
 };
 
 function escapeHtml(value: string): string {
@@ -16,11 +15,9 @@ function escapeHtml(value: string): string {
 export function buildPasswordRecoveryEmail({
   name,
   recoveryUrl,
-  logoUrl,
 }: PasswordRecoveryEmailInput) {
   const safeName = escapeHtml(name);
   const safeRecoveryUrl = escapeHtml(recoveryUrl);
-  const safeLogoUrl = escapeHtml(logoUrl);
 
   return {
     text: [
@@ -57,7 +54,13 @@ export function buildPasswordRecoveryEmail({
                       <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                         <tr>
                           <td valign="middle" style="padding-right:14px;">
-                            <img src="${safeLogoUrl}" width="48" height="48" alt="Logo de AgendaVital" style="display:block;width:48px;height:48px;border:0;border-radius:10px;">
+                            <table role="presentation" width="48" height="48" cellspacing="0" cellpadding="0" border="0" style="width:48px;height:48px;background-color:#0f766e;border-radius:10px;">
+                              <tr>
+                                <td width="48" height="48" align="center" valign="middle" bgcolor="#0f766e" style="width:48px;height:48px;border-radius:10px;color:#ffffff;font-size:16px;line-height:48px;font-weight:700;letter-spacing:0.5px;">
+                                  AV
+                                </td>
+                              </tr>
+                            </table>
                           </td>
                           <td valign="middle" style="font-size:24px;line-height:1.2;font-weight:700;color:#ffffff;">
                             AgendaVital
