@@ -35,7 +35,7 @@ export default function CandidatesPage() {
         </div>
       </div>
 
-      {can("candidates:manage") ? (
+      {can("candidates:create") ? (
         <CandidateForm
           isSubmitting={creating}
           onCreate={async (values) => {
