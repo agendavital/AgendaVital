@@ -23,6 +23,23 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
   }
 
   async onModuleInit() {
-    await this.$connect();
+    const maxAttempts = 5;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        await this.$connect();
+        return;
+      } catch (error) {
+        if (attempt === maxAttempts) {
+          throw error;
+        }
+
+        const delayMs = Math.min(5_000 * 2 ** (attempt - 1), 20_000);
+        console.warn(
+          `[PrismaService] Azure SQL connection attempt ${attempt}/${maxAttempts} failed; retrying in ${delayMs} ms.`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
   }
 }
