@@ -16,10 +16,16 @@ async function bootstrap() {
   app.use(helmet());
 
   app.setGlobalPrefix('api');
-  const allowedOrigins = (process.env.FRONTEND_URL ?? 'http://localhost:5173')
+  const configuredOrigins = (process.env.FRONTEND_URL ?? 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const allowedOrigins = [
+    ...new Set([
+      ...configuredOrigins,
+      'https://agendavital-frontend.vercel.app',
+    ]),
+  ];
 
   app.enableCors({
     origin: allowedOrigins,
