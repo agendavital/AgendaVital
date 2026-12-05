@@ -13,7 +13,10 @@ export default function NotificationsPage() {
   const unreadCount = notifications.filter((notification) => !notification.read).length;
 
   useEffect(() => {
-    dispatch(fetchNotifications());
+    const refreshNotifications = () => dispatch(fetchNotifications());
+    refreshNotifications();
+    const intervalId = window.setInterval(refreshNotifications, 60_000);
+    return () => window.clearInterval(intervalId);
   }, [dispatch]);
 
   return (

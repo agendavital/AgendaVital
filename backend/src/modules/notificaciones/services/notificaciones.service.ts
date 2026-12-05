@@ -30,8 +30,29 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
   }
 
   async findAll(userId: number) {
+    const now = new Date();
     const notifications = await this.prisma.notificacion.findMany({
-      where: { UsuarioDestinatarioId: userId, Canal: 'INTERNO' },
+      where: {
+        UsuarioDestinatarioId: userId,
+        Canal: { in: ['INTERNO', 'EMAIL'] },
+        OR: [
+          {
+            Canal: 'INTERNO',
+            TipoEvento: { not: 'RECORDATORIO_CITA' },
+          },
+          {
+            TipoEvento: 'RECORDATORIO_CITA',
+            Estado: { not: 'CANCELADA' },
+            ProgramadaEn: { lte: now },
+            Cita: {
+              is: {
+                EstadoCita: { is: { Codigo: 'PROGRAMADA' } },
+                Disponibilidad: { is: { InicioEn: { gt: now } } },
+              },
+            },
+          },
+        ],
+      },
       orderBy: [{ ProgramadaEn: 'desc' }, { NotificacionId: 'desc' }],
       take: 100,
       select: {
@@ -58,6 +79,7 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
       where: {
         NotificacionId: BigInt(notificationId),
         UsuarioDestinatarioId: userId,
+        Canal: { in: ['INTERNO', 'EMAIL'] },
         LeidaEn: null,
       },
       data: { LeidaEn: new Date() },

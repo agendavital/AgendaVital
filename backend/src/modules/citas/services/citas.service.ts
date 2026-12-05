@@ -230,6 +230,9 @@ export class CitasService {
                   Candidato: {
                     select: {
                       UsuarioId: true,
+                      Usuario: {
+                        select: { Nombres: true, Apellidos: true },
+                      },
                     },
                   },
                 },
@@ -348,7 +351,24 @@ export class CitasService {
             ProgramadaEn: reminderScheduledAt,
           },
         });
-
+        if (
+          createdByUserId !== request.ProcesoOcupacional.Candidato.UsuarioId
+        ) {
+          await transaction.notificacion.create({
+            data: {
+              UsuarioDestinatarioId: createdByUserId,
+              ProcesoOcupacionalId:
+                request.ProcesoOcupacional.ProcesoOcupacionalId,
+              CitaId: appointment.CitaId,
+              TipoEvento: 'RECORDATORIO_CITA',
+              Canal: 'INTERNO',
+              Asunto: 'Recordatorio de cita programada',
+              Mensaje: `La cita de ${request.ProcesoOcupacional.Candidato.Usuario.Nombres} ${request.ProcesoOcupacional.Candidato.Usuario.Apellidos} es el ${appointmentDate} en ${clinicLocation}.`,
+              Estado: 'ENVIADA',
+              ProgramadaEn: reminderScheduledAt,
+            },
+          });
+        }
         return appointment.CitaId;
       });
     } catch (error) {
