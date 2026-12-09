@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Agentmap: https://agendavital-frontend.vercel.app/.well-known/ard.json

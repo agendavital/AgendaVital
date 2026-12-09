@@ -323,7 +323,7 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="footer-col">
-            <h4>Plataforma</h4>
+            <h2>Plataforma</h2>
             <ul>
               <li><a href="#beneficios">Beneficios</a></li>
               <li><a href="#flujo-proceso">Flujo del proceso</a></li>
@@ -333,7 +333,7 @@ export default function LandingPage() {
             </ul>
           </div>
           <div className="footer-col">
-            <h4>Acceso</h4>
+            <h2>Acceso</h2>
             <ul>
               <li><Link to={ROUTES.login}>Inicio de sesión</Link></li>
               <li><Link to={ROUTES.forgotPassword}>Recuperar contraseña</Link></li>

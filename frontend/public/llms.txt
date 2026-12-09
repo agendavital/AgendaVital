@@ -1,0 +1,14 @@
+# AgendaVital
+
+AgendaVital es una plataforma para coordinar procesos de salud ocupacional entre empresas, candidatos y clínicas. El sitio público explica el flujo de trabajo y ofrece acceso a la aplicación según el rol de cada cuenta.
+
+## Páginas públicas
+
+- [Inicio](https://agendavital-frontend.vercel.app/): descripción de la plataforma, sus perfiles y el flujo ocupacional.
+- [Privacidad](https://agendavital-frontend.vercel.app/privacy): información sobre el tratamiento de datos.
+- [Términos](https://agendavital-frontend.vercel.app/terms): condiciones de uso del proyecto.
+- [Inicio de sesión](https://agendavital-frontend.vercel.app/login): acceso para cuentas habilitadas.
+
+## Alcance
+
+AgendaVital es un proyecto formativo y entorno de demostración. No ingreses información médica, personal o sensible real.

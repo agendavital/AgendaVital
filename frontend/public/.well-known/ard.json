@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:agendavital-frontend.vercel.app:website/home",
+      "displayName": "AgendaVital: sitio público",
+      "type": "text/html",
+      "url": "https://agendavital-frontend.vercel.app/",
+      "description": "Información pública sobre AgendaVital, una plataforma de demostración para coordinar procesos de salud ocupacional.",
+      "representativeQueries": [
+        "¿Qué es AgendaVital y qué problema ayuda a organizar?",
+        "¿Qué etapas tiene el flujo de un proceso ocupacional en AgendaVital?",
+        "¿Qué perfiles pueden usar la plataforma AgendaVital?"
+      ]
+    }
+  ]
+}
