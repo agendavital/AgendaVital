@@ -505,3 +505,40 @@ th {
   max-width: 680px;
   font-size: 18px;
 }
+
+@media (max-width: 980px) {
+  .public-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brand-panel {
+    min-height: 280px;
+  }
+}
+
+@media (max-width: 640px) {
+  .brand-panel {
+    min-height: 150px;
+    padding: 20px 24px;
+  }
+
+  .brand-panel h1 {
+    margin: 4px 0 0;
+    font-size: clamp(2rem, 9vw, 2.75rem);
+  }
+
+  .brand-panel .eyebrow {
+    margin-bottom: 0.25rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.68rem;
+  }
+
+  .brand-panel__content > p:last-child {
+    display: none;
+  }
+
+  .auth-panel {
+    min-width: 0;
+    padding: 28px 20px;
+  }
+}
