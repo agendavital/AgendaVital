@@ -57,14 +57,20 @@ export default function LoginPage() {
       });
     }
 
-    const script = document.querySelector(
-      'script[src="https://accounts.google.com/gsi/client"]'
-    );
+    let script = document.querySelector("script[data-agendavital-google-identity]");
 
     if (window.google) {
       initializeGoogleButton();
     } else {
+      if (!script) {
+        script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.dataset.agendavitalGoogleIdentity = "true";
+      }
       script?.addEventListener("load", initializeGoogleButton);
+      if (!script.isConnected) document.head.appendChild(script);
     }
 
     return () => script?.removeEventListener("load", initializeGoogleButton);

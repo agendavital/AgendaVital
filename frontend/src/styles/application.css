@@ -437,15 +437,48 @@ th {
 }
 
 .brand-panel {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   padding: 48px;
-  background:
-    linear-gradient(rgba(12, 74, 110, 0.82), rgba(15, 118, 110, 0.74)),
-    url("https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1600&q=80");
-  background-position: center;
-  background-size: cover;
+  background: #0c4a6e;
   color: #ffffff;
+}
+
+.brand-panel::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(rgba(12, 74, 110, 0.82), rgba(15, 118, 110, 0.74));
+  content: "";
+  pointer-events: none;
+}
+
+.brand-panel__image {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+}
+
+.brand-panel__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.brand-panel__content {
+  position: relative;
+  z-index: 2;
+}
+
+.route-loading {
+  display: grid;
+  min-height: 40vh;
+  place-items: center;
+  color: #475569;
 }
 
 .brand-panel h1 {
