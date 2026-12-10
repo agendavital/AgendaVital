@@ -6,6 +6,29 @@ import { MODULES } from "../constants/navigation";
 import { hasPermission } from "../utils/permissions";
 import Button from "../components/ui/Button";
 
+const routePrefetchers = {
+  dashboard: () => import("../pages/DashboardPage"),
+  candidates: () => import("../pages/CandidatesPage"),
+  processes: () => import("../pages/ProcessesPage"),
+  companyPortal: () => import("../pages/CompanyPortalPage"),
+  examRequests: () => import("../pages/ExamRequestsPage"),
+  appointments: () => import("../pages/AppointmentsPage"),
+  clinicManagement: () => import("../pages/ClinicManagementPage"),
+  medicalStaff: () => import("../pages/MedicalStaffPage"),
+  audit: () => import("../pages/AuditPage"),
+  documents: () => import("../pages/DocumentsPage"),
+  medicalResults: () => import("../pages/MedicalResultsPage"),
+  reports: () => import("../pages/ReportsPage"),
+  notifications: () => import("../pages/NotificationsPage"),
+  accessControl: () => import("../pages/AccessControlPage"),
+  candidatePortal: () => import("../pages/CandidatePortalPage"),
+};
+
+function prefetchRoute(moduleKey) {
+  const prefetch = routePrefetchers[moduleKey];
+  if (prefetch) void prefetch().catch(() => {});
+}
+
 export default function MainLayout() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -55,6 +78,8 @@ export default function MainLayout() {
             <NavLink
               key={module.key}
               onClick={() => setIsNavigationOpen(false)}
+              onFocus={() => prefetchRoute(module.key)}
+              onMouseEnter={() => prefetchRoute(module.key)}
               to={module.to}
             >
               {module.label}
