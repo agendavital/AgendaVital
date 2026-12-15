@@ -1,16 +1,18 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../../../database/prisma/prisma.service';
-import { getSmtpConfig } from '../../../common/smtp-config';
-import * as nodemailer from 'nodemailer';
+import { getResendConfig } from '../../../common/resend-config';
+import { sendAppointmentReminder } from './appointment-reminder-email';
 
 @Injectable()
 export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(NotificacionesService.name);
   private reminderTimer?: NodeJS.Timeout;
   private isProcessingReminders = false;
 
@@ -18,6 +20,13 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.ENABLE_APPOINTMENT_EMAIL_REMINDERS !== 'true') return;
+    if (!this.getReminderConfig()) {
+      this.logger.warn(
+        'Recordatorios sin configurar: revisa RESEND_API_KEY, RESEND_FROM y FRONTEND_URL.',
+      );
+      return;
+    }
+
     this.reminderTimer = setInterval(() => {
       void this.processAppointmentReminders();
     }, 60_000);
@@ -127,7 +136,9 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async processAppointmentReminders() {
-    if (this.isProcessingReminders || !this.hasEmailConfiguration()) return;
+    if (this.isProcessingReminders) return;
+    const config = this.getReminderConfig();
+    if (!config) return;
     this.isProcessingReminders = true;
     try {
       const now = new Date();
@@ -135,6 +146,7 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
       const reminders = await this.prisma.notificacion.findMany({
         where: {
           Canal: 'EMAIL',
+          TipoEvento: 'RECORDATORIO_CITA',
           OR: [
             { Estado: 'PENDIENTE', ProgramadaEn: { lte: now } },
             {
@@ -147,21 +159,13 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
         take: 25,
         select: {
           NotificacionId: true,
-          UsuarioDestinatarioId: true,
-          Asunto: true,
-          Mensaje: true,
           Estado: true,
           ProgramadaEn: true,
-          Usuario: { select: { Correo: true, Nombres: true } },
+          Usuario: { select: { Correo: true } },
           Cita: {
             select: {
               EstadoCita: { select: { Codigo: true } },
-              Disponibilidad: {
-                select: {
-                  InicioEn: true,
-                  Clinica: { select: { Nombre: true, Ciudad: true } },
-                },
-              },
+              Disponibilidad: { select: { InicioEn: true } },
             },
           },
           IntentoNotificacion: {
@@ -192,6 +196,12 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
           where: {
             NotificacionId: reminder.NotificacionId,
             Estado: reminder.Estado,
+            Cita: {
+              is: {
+                EstadoCita: { is: { Codigo: 'PROGRAMADA' } },
+                Disponibilidad: { is: { InicioEn: { gt: new Date() } } },
+              },
+            },
             ProgramadaEn:
               reminder.Estado === 'PENDIENTE'
                 ? { lte: now }
@@ -212,42 +222,9 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
         }
 
         try {
-          const smtp = getSmtpConfig();
-          const transporter = nodemailer.createTransport({
-            host: smtp.host,
-            port: smtp.port,
-            secure: smtp.secure,
-            auth: { user: smtp.user, pass: smtp.pass },
-            connectionTimeout: 10_000,
-            greetingTimeout: 10_000,
-            socketTimeout: 15_000,
-          });
-          const appointmentDate = new Intl.DateTimeFormat('es-CO', {
-            dateStyle: 'full',
-            timeStyle: 'short',
-            timeZone: 'America/Bogota',
-          }).format(reminder.Cita.Disponibilidad.InicioEn);
-          const clinic = reminder.Cita.Disponibilidad.Clinica;
-          const clinicLabel = clinic.Ciudad
-            ? `${clinic.Nombre}, ${clinic.Ciudad}`
-            : clinic.Nombre;
-          const frontendUrl = process.env.FRONTEND_URL!.split(',')[0].trim();
-          const logoUrl = new URL(
-            '/icono_AgendaVital.svg',
-            frontendUrl,
-          ).toString();
-          const sendResult = await transporter.sendMail({
-            from: smtp.from,
+          const messageId = await sendAppointmentReminder(config, {
+            notificationId: reminder.NotificacionId,
             to: reminder.Usuario.Correo,
-            subject: reminder.Asunto ?? 'Recordatorio de cita ocupacional',
-            text: `Hola ${reminder.Usuario.Nombres}, te recordamos tu cita ocupacional del ${appointmentDate} en ${clinicLabel}. Si necesitas ayuda, ingresa a AgendaVital.`,
-            html: this.buildReminderEmail({
-              name: reminder.Usuario.Nombres,
-              appointmentDate,
-              clinicLabel,
-              logoUrl,
-              frontendUrl,
-            }),
           });
 
           await this.prisma.$transaction([
@@ -256,7 +233,7 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
                 NotificacionId: reminder.NotificacionId,
                 NumeroIntento: attemptNumber,
                 Estado: 'ENVIADO',
-                ReferenciaProveedor: sendResult.messageId?.slice(0, 150),
+                ReferenciaProveedor: messageId.slice(0, 150),
               },
             }),
             this.prisma.notificacion.update({
@@ -268,7 +245,7 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
           const message =
             error instanceof Error
               ? error.message.slice(0, 1000)
-              : 'Error SMTP';
+              : 'Error al enviar el recordatorio';
           const retryAt = new Date(Date.now() + 5 * 60_000);
           await this.prisma.$transaction([
             this.prisma.intentoNotificacion.create({
@@ -298,34 +275,21 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private hasEmailConfiguration() {
-    return getSmtpConfig().configured && Boolean(process.env.FRONTEND_URL);
-  }
+  private getReminderConfig() {
+    const resend = getResendConfig();
+    const frontendUrl = process.env.FRONTEND_URL?.split(',')[0]?.trim();
+    if (!resend.configured || !frontendUrl) return null;
 
-  private buildReminderEmail(input: {
-    name: string;
-    appointmentDate: string;
-    clinicLabel: string;
-    logoUrl: string;
-    frontendUrl: string;
-  }) {
-    const escapeHtml = (value: string) =>
-      value.replace(/[&<>"']/g, (character) => {
-        const entities: Record<string, string> = {
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;',
-        };
-        return entities[character];
-      });
-    const name = escapeHtml(input.name);
-    const appointmentDate = escapeHtml(input.appointmentDate);
-    const clinicLabel = escapeHtml(input.clinicLabel);
-    const logoUrl = escapeHtml(input.logoUrl);
-    const frontendUrl = escapeHtml(input.frontendUrl);
-
-    return `<!doctype html><html lang="es"><body style="margin:0;background:#f3f6f8;font-family:Arial,sans-serif;color:#17324d"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden"><tr><td style="padding:24px 32px;background:#102f49;color:#fff"><img src="${logoUrl}" alt="AgendaVital" width="44" height="44" style="vertical-align:middle;margin-right:12px"><strong style="font-size:22px;vertical-align:middle">AgendaVital</strong></td></tr><tr><td style="padding:32px"><p>Hola ${name},</p><h1 style="font-size:24px">Recordatorio de tu cita ocupacional</h1><p>Te recordamos que tienes una cita programada:</p><p><strong>Fecha y hora:</strong> ${appointmentDate}<br><strong>Clínica:</strong> ${clinicLabel}</p><p>Si necesitas consultar tu proceso, ingresa a tu cuenta.</p><p style="margin:28px 0"><a href="${frontendUrl}" style="display:inline-block;background:#087653;color:#fff;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:8px">Abrir AgendaVital</a></p><p style="font-size:13px;color:#607386">Este mensaje es un recordatorio automático. No respondas a este correo.</p></td></tr></table></td></tr></table></body></html>`;
+    try {
+      const url = new URL(frontendUrl);
+      if (!['http:', 'https:'].includes(url.protocol)) return null;
+      return {
+        apiKey: resend.apiKey,
+        from: resend.from,
+        portalUrl: url.origin,
+      };
+    } catch {
+      return null;
+    }
   }
 }

@@ -38,8 +38,8 @@ flowchart LR
     DBM -->|Adaptador MSSQL| SQL
     AU --> G[Google Identity Services]
     AU --> RC[reCAPTCHA Enterprise]
-      AU --> R[Resend Email API]
-      AU --> SMTP[SMTP para recordatorios]
+    AU --> R[Resend Email API]
+    A -->|Recordatorios HTTPS| R
 ```
 
 ### Componentes principales
@@ -122,9 +122,9 @@ Estos puntos no deben describirse como funciones ya completadas:
 - **Límites distribuidos:** el throttler usa el almacenamiento predeterminado del proceso, no un contador compartido entre réplicas.
 - **Administración de cuentas:** el panel de permisos permite crear, consultar, activar y desactivar cuentas de RR. HH. vinculadas a empresas y cuentas de clínica vinculadas a clínicas. Candidatos y médicos se crean desde sus flujos específicos; no hay edición general de nombre, correo u organización.
 - **Revocación de sesión:** cada solicitud autenticada vuelve a comprobar en SQL Server que la cuenta siga activa; desactivar la cuenta bloquea de inmediato las sesiones existentes. Esto agrega una consulta de usuario a cada solicitud protegida.
-- **Recordatorios automáticos por correo:** al agendar se crea un recordatorio para el candidato, programado 24 horas antes o inmediatamente si la cita ocurre antes. Un trabajador del backend procesa la cola, registra intentos y reintenta hasta tres veces. Requiere SMTP válido y `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`; la entrega real no se verificó en esta revisión.
+- **Recordatorios automáticos por correo:** al agendar se crea un recordatorio para el candidato, programado 24 horas antes o inmediatamente si la cita ocurre antes. Un trabajador del backend procesa la cola, registra intentos y reintenta hasta tres veces. Utiliza la API HTTPS de Resend y requiere `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`; la entrega real no se verificó en esta revisión.
 - **Activación por correo:** el alta de candidatos, profesionales y cuentas administradas intenta enviar un enlace para definir contraseña. El resultado informa si falla el envío; requiere `RESEND_API_KEY`, un remitente autorizado en `RESEND_FROM` y conexión saliente a Resend.
-- **Proveedores externos:** Compose transmite la configuración de reCAPTCHA, Resend y SMTP al backend, y las claves públicas de reCAPTCHA y Google al build del frontend. El archivo de ejemplo contiene marcadores; se necesitan credenciales válidas. SMTP sigue siendo el proveedor de recordatorios de citas. La entrega de correo requiere configuración real y no se confirma con solo compilar.
+- **Proveedores externos:** Compose transmite la configuración de reCAPTCHA y Resend al backend, y las claves públicas de reCAPTCHA y Google al build del frontend. El archivo de ejemplo contiene marcadores; se necesitan credenciales válidas. La entrega de correo requiere configuración real y no se confirma con solo compilar.
 - **Pruebas autenticadas de extremo a extremo:** no se completó en esta revisión un recorrido con sesión real por cada rol y sus operaciones de creación, aprobación, programación y evaluación.
 - **IA y lista inferida de medicamentos:** fuera del alcance acordado para esta versión; no se usa IA para emitir indicaciones médicas.
 - **Ejemplos de entorno:** los archivos `.env.example` contienen nombres y marcadores ficticios, no credenciales listas para usar. Cada entorno debe configurar sus valores privados localmente.
@@ -143,8 +143,7 @@ Los nombres se listan para orientar la configuración; no se escriben aquí valo
 | `VITE_RECAPTCHA_SITE_KEY` | Renderizado del checkbox en el frontend. | `frontend/src/components/forms/RecatchaCheckbox.jsx` |
 | `VITE_GOOGLE_CLIENT_ID` | Inicialización de Google Identity Services. | `frontend/src/pages/LoginPage.jsx` |
 | `VITE_API_BASE_URL` | Dirección base de la API. | `frontend/src/services/apiClient.js` |
-| `RESEND_API_KEY`, `RESEND_FROM` | Enlaces para activar cuentas y restablecer contraseñas. | `backend/src/common/resend-config.ts`, `backend/src/auth/auth.service.ts` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | Recordatorios automáticos de citas; se conserva `SMIP_*` como alias heredado. | `backend/src/common/smtp-config.ts`, `backend/src/modules/notificaciones/services/notificaciones.service.ts` |
+| `RESEND_API_KEY`, `RESEND_FROM` | Activación de cuentas, recuperación y recordatorios de citas. | `backend/src/common/resend-config.ts`, `backend/src/auth/auth.service.ts` |
 | `ENABLE_APPOINTMENT_EMAIL_REMINDERS` | Activa el trabajador que procesa los recordatorios de cita por correo. | `backend/src/modules/notificaciones/services/notificaciones.service.ts` |
 
 `compose.yaml` transmite las variables requeridas al servicio que las consume. Los valores locales de `backend/.env` no se copian automáticamente a Docker: para ese modo de ejecución se configura `.env.docker` a partir de `.env.docker.example`.

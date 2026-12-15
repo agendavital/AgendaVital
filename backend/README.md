@@ -24,10 +24,18 @@ Para una base local ya creada, prepara los tipos y estados de documentos con `np
 - `FRONTEND_URL`: orígenes permitidos por CORS y base del enlace de recuperación.
 - `GOOGLE_CLIENT_ID`: Client ID OAuth esperado al verificar el login de Google.
 - `RECAPTCHA_PROJECT_ID`, `RECAPTCHA_SITE_KEY`, `RECAPTCHA_API_KEY`, `RECAPTCHA_ALLOWED_HOSTNAMES`: verificación de reCAPTCHA Enterprise.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE`: configuración estándar del proveedor de correo para recuperación y recordatorios.
+- `RESEND_API_KEY` y `RESEND_FROM`: credenciales existentes de Resend para activación, recuperación y recordatorios por HTTPS.
 - `ENABLE_APPOINTMENT_EMAIL_REMINDERS`: define `true` para activar recordatorios de citas por correo. El trabajador revisa la cola cada minuto, registra intentos y termina tras tres fallos.
 
-El sistema conserva compatibilidad temporal con el prefijo anterior `SMIP_`; si se configuran ambos, se prefieren las variables estándar `SMTP_*`. Docker Compose pasa ambas formas al backend. Para que funcione el inicio de sesión con contraseña, configura valores reales de reCAPTCHA tanto en frontend como en backend; para recuperar contraseñas y enviar recordatorios, configura un proveedor SMTP. Los recordatorios se mantienen desactivados hasta que `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`.
+Para iniciar sesión con contraseña, configura valores reales de reCAPTCHA tanto en frontend como en backend. Los recordatorios se mantienen desactivados hasta que `ENABLE_APPOINTMENT_EMAIL_REMINDERS=true`.
+
+### Activación de recordatorios en Render
+
+1. Despliega el cambio sin activar el trabajador. Confirma un remitente verificado en Resend y una `FRONTEND_URL` que apunte a AgendaVital.
+2. En un entorno de prueba, agenda una cita ficticia para un buzón autorizado. Verifica el aviso del portal, la recepción del correo, el identificador del proveedor y que los reintentos no dupliquen el mensaje. El correo no contiene nombre, clínica ni detalles de la cita.
+3. Antes de activar el trabajador en producción, revisa los recordatorios acumulados: al arrancar puede enviar los vencidos de citas futuras. Durante la validación no se debe habilitar el envío a destinatarios reales.
+4. Render Free suspende el proceso por inactividad. Resend elimina la dependencia de SMTP pero no sustituye al trabajador ni garantiza que este se ejecute a tiempo; para esa garantía se necesita un plan de ejecución independiente. El panel de notificaciones no depende de la entrega de correo.
+
 
 ## Instalar y ejecutar en desarrollo
 
